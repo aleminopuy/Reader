@@ -46,6 +46,17 @@ class AppUseTest {
     }
 
     @Test
+    fun `a short break doesn't start a new visit, and a longer one does`() {
+        val minute = 60_000L
+        fun visit(away: Long, vararg more: UseEvent) = appUse(
+            listOf(open(minute, "a"), leave(4 * minute, "a"), open((4 + away) * minute, "a")) + more, from = 3 * minute, now = (6 + away) * minute, home = "home"
+        ).visits["a"]
+        assertEquals("the time away isn't counted, the time before midnight is", Visit(minute, 5 * minute), visit(4))
+        assertEquals(Visit(9 * minute, 2 * minute), visit(5))
+        assertEquals("over once it's left", Visit(minute, 4 * minute), visit(4, leave(9 * minute, "a")))
+    }
+
+    @Test
     fun `limits survive saving`() {
         val limits = mapOf("a.b|UserHandle{0}" to 30, "c|x y" to 90)
         assertEquals(limits, decodeLimits(encodeLimits(limits)))

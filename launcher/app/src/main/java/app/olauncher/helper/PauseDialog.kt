@@ -12,7 +12,7 @@ import app.olauncher.databinding.DialogPauseBinding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val PAUSE_SECONDS = 5
+const val PAUSE_SECONDS = 5
 
 /** An app the user wants a moment to think about. [open] opens it. */
 class PausedLaunch(val appName: String, val packageName: String, val user: String, val open: () -> Unit)

@@ -12,6 +12,8 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
+import androidx.core.view.children
+import android.view.ViewGroup
 import android.widget.TextClock
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -165,6 +167,13 @@ fun AppCompatActivity.installPickedFont() {
         override fun onCreateView(name: String, context: Context, attrs: AttributeSet): View? =
             onCreateView(null, name, context, attrs)
     }
+}
+
+/** For views that aren't inflated by an activity. */
+fun View.usePickedFont() {
+    val font = AppFont.picked(context) ?: return
+    if (this is TextView) setTypeface(font, typeface?.style ?: Typeface.NORMAL)
+    if (this is ViewGroup) children.forEach { it.usePickedFont() }
 }
 
 /** How far slanted letters lean past their own width, as a part of the text size. */

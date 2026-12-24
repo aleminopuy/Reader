@@ -98,7 +98,7 @@
         \n\nIt\'s also the best way to support the developers of Olauncher. Check it out!</string>
     <string name="wallpaper_message">Olauncher offers beautiful new wallpapers daily. Give your homescreen a fresh new look every day, for free!
         \n\nWant to try it?</string>
-    <string name="accessibility_service_description">Lets Inkling lock the screen when you double tap the home screen, and close apps when their daily time limit is up. It only sees Inkling and the apps you set a limit for, and nothing leaves your phone.</string>
+    <string name="accessibility_service_description">Lets Inkling lock the screen when you double tap the home screen, and step in when a time limit you set for an app is up. It only sees Inkling and the apps you set a limit for, and nothing leaves your phone.</string>
     <string name="support_olauncher_for_free">Support Olauncher for free by using our Amazon affiliate link.</string>
     <string name="support_olauncher_message">Every time you buy something using our link, we get a small commission. Please save the link and use it whenever you shop online.\nThank you!</string>
     <string name="open">Open link</string>
@@ -116,7 +116,7 @@
     <string name="tip_start_typing_for_rename">Tip: Start typing for app RENAME option</string>
     <string name="hidden_apps_message">Note: Tap on \'Olauncher\' at the top of this Settings page to find your hidden apps.\n\nMore details available in our About page.</string>
     <string name="accessibility_permission">Accessibility permission</string>
-    <string name="accessibility_disclosure">Inkling uses the Accessibility Service API to lock your screen when you double tap the home screen, and to close apps when a daily time limit you set is up.
+    <string name="accessibility_disclosure">Inkling uses the Accessibility Service API to lock your screen when you double tap the home screen, and to step in when a time limit you set for an app is up.
     \n\nIt only sees Inkling and the apps you set a limit for. It never looks at what they show or anything you type.
     \n\nNo data is collected, stored or shared. Nothing leaves your device.
     \n\nTap Accept, then turn on Inkling in your device\'s Accessibility settings.</string>
@@ -214,10 +214,20 @@
     <string name="not_used_today">You haven’t used it today.</string>
     <string name="time_spent_today">You’ve spent %s here today.</string>
     <string name="restricted_setting">If Android says the setting is restricted, tap App info here, then the three dots at the top right, then Allow restricted settings. Then come back and try again.</string>
-    <string name="time_limits">Daily time limits</string>
-    <string name="limits_explained">These apps close when their time for the day is up</string>
-    <string name="limits_from_here">Limits only work when you open apps from Inkling. Tap here to let it close apps when their time is up, too.</string>
-    <string name="limits_access_message">To close an app when its time for the day is up, Inkling needs accessibility access. It only sees Inkling and the apps you set a limit for, never looks at what they show or what you type, and nothing leaves your phone.</string>
+    <string name="time_limits">Time limits</string>
+    <string name="limits_explained">How long you can use an app per day, and at a time</string>
+    <string name="limits_from_here">For now, daily limits only work when you open apps from Inkling, and limits at a time don’t work. Tap here to fix that.</string>
+    <string name="limits_access_message">To step in while you’re using an app, Inkling needs accessibility access. It only sees Inkling and the apps you set a limit for, never looks at what they show or what you type, and nothing leaves your phone.</string>
+    <string name="per_day">Per day</string>
+    <string name="at_a_time">At a time</string>
+    <string name="limit_per_day">Per day: %s</string>
+    <string name="limit_at_a_time">At a time: %s</string>
+    <string name="limit_a_day">%s a day</string>
+    <string name="limit_a_time">%s at a time</string>
+    <string name="visit_time">You’ve been here for %s.</string>
+    <string name="one_more_minute">1 more minute</string>
+    <string name="ignore_this_time">Ignore this time</string>
+    <string name="ignore_in">Ignore this time (%d)</string>
     <string name="no_limit">No limit</string>
     <string name="time_is_up">You’ve used your %s for today.</string>
     <string name="extra_time">%d more minutes</string>

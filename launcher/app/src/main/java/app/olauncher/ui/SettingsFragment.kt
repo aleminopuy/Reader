@@ -347,7 +347,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         )
         binding.pausedApps.text = count(prefs.pausedApps)
         val canSeeUse = requireContext().canSeeAppUse()
-        binding.appLimits.text = if (canSeeUse) count(prefs.appLimits.keys) else getString(R.string.off)
+        binding.appLimits.text = if (canSeeUse) count(prefs.limitedApps) else getString(R.string.off)
         binding.distractingTime.setText(if (canSeeUse && prefs.showDistractingTime) R.string.on else R.string.off)
         // Android 9 and older can't tell whether the access was given
         binding.appLimitsLayout.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q

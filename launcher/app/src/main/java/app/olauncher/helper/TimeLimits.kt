@@ -21,6 +21,9 @@ const val EXTRA_MINUTES = 5
 private const val MINUTE = 60_000L
 private const val HOUR = 60 * MINUTE
 
+/** Tests can move this along. */
+internal var clock: () -> Long = System::currentTimeMillis
+
 /** An app whose time for today is used up. [open] opens it anyway. */
 class TimeUp(val appName: String, val app: String, val limit: Int, val used: Long, val open: () -> Unit)
 
@@ -32,7 +35,7 @@ fun myAppKey(packageName: String) = appFolderKey(packageName, Process.myUserHand
 /** Today's use or null without access to it. */
 suspend fun Context.useToday(): DayUse? = withContext(Dispatchers.IO) {
     if (!canSeeAppUse()) return@withContext null
-    val now = System.currentTimeMillis()
+    val now = clock()
     val from = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).run { toLocalDate().atStartOfDay(zone) }.toInstant().toEpochMilli()
     runCatching {
         val log = getSystemService(UsageStatsManager::class.java).queryEvents(from - 6 * HOUR, now)
@@ -45,6 +48,23 @@ suspend fun Context.useToday(): DayUse? = withContext(Dispatchers.IO) {
         }
         appUse(events, from, now, home = packageName)
     }.getOrNull()
+}
+
+/** Whether another app came to the front, or the screen went off, after [time]. */
+suspend fun Context.hasLeft(app: String, time: Long): Boolean = withContext(Dispatchers.IO) {
+    runCatching {
+        val log = getSystemService(UsageStatsManager::class.java).queryEvents(time, clock())
+        val event = UsageEvents.Event()
+        var left = false
+        while (log.hasNextEvent()) {
+            log.getNextEvent(event)
+            when (event.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> left = event.packageName != app
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> left = true
+            }
+        }
+        left
+    }.getOrDefault(true)
 }
 
 /** How long [app] may be used today, in milliseconds. Null when it has no limit. */

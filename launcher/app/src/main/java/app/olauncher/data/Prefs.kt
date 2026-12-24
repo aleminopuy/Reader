@@ -53,6 +53,7 @@ class Prefs(context: Context) {
     private val PAUSED_APPS = "PAUSED_APPS"
     private val DOT_APPS = "DOT_APPS"
     private val APP_LIMITS = "APP_LIMITS"
+    private val VISIT_LIMITS = "VISIT_LIMITS"
     private val EXTRA_TIME = "EXTRA_TIME"
     private val DISTRACTING_TIME = "DISTRACTING_TIME"
     private val LOCK_WHEN_ALLOWED = "LOCK_WHEN_ALLOWED"
@@ -314,6 +315,14 @@ class Prefs(context: Context) {
         get() = decodeLimits(prefs.getStringSet(APP_LIMITS, emptySet()).orEmpty())
         set(value) = prefs.edit { putStringSet(APP_LIMITS, encodeLimits(value)) }
 
+    /** Minutes at a time by [appFolderKey]. */
+    var visitLimits: Map<String, Int>
+        get() = decodeLimits(prefs.getStringSet(VISIT_LIMITS, emptySet()).orEmpty())
+        set(value) = prefs.edit { putStringSet(VISIT_LIMITS, encodeLimits(value)) }
+
+    /** Apps with either kind of limit. */
+    val limitedApps: Set<String> get() = appLimits.keys + visitLimits.keys
+
     /** Apps that were allowed past their limit today, and the total time they may now be used. */
     var extraTime: Map<String, Long>
         get() = prefs.getStringSet(EXTRA_TIME, emptySet()).orEmpty().map { it.split(' ', limit = 3) }
@@ -322,7 +331,7 @@ class Prefs(context: Context) {
         set(value) = prefs.edit { putStringSet(EXTRA_TIME, value.map { (app, time) -> "${LocalDate.now()} $time $app" }.toSet()) }
 
     /** Apps the user wants to use less: the ones that wait before opening or have a limit. */
-    val distractingApps: Set<String> get() = pausedApps + appLimits.keys
+    val distractingApps: Set<String> get() = pausedApps + limitedApps
 
     var showDistractingTime: Boolean
         get() = prefs.getBoolean(DISTRACTING_TIME, false)

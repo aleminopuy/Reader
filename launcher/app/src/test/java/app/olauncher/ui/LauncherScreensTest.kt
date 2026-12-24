@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
 import app.olauncher.R
+import app.olauncher.helper.clock
 import app.olauncher.helper.MyAccessibilityService
 import app.olauncher.MainViewModel
 import app.olauncher.helper.NotificationDots
@@ -872,7 +873,13 @@ class LauncherScreensTest {
         assertTrue("You’ve spent 5m here today." in dialogTexts())
     }
 
-    private fun service() = Robolectric.buildService(MyAccessibilityService::class.java).create().get().also {
+    /** From here on the time of day follows the main thread's clock. */
+    private fun service() = System.currentTimeMillis().minus(android.os.SystemClock.uptimeMillis()).let { start ->
+        clock = { start + android.os.SystemClock.uptimeMillis() }
+        createService()
+    }
+
+    private fun createService() = Robolectric.buildService(MyAccessibilityService::class.java).create().get().also {
         ReflectionHelpers.callInstanceMethod<Unit>(it, "onServiceConnected")
     }
 
@@ -904,6 +911,82 @@ class LauncherScreensTest {
         assertTrue("home is the fallback", shadowOf(other).globalActionsPerformed.contains(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME))
         service.onDestroy()
         other.onDestroy()
+    }
+
+    @org.junit.After
+    fun restoreClock() {
+        clock = System::currentTimeMillis
+    }
+
+    private fun letPass(seconds: Long) {
+        repeat(seconds.toInt()) {
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            Thread.sleep(8)
+        }
+        repeat(2) { settle() }
+    }
+
+    @Test
+    fun `after a while in an app a message offers to stop, go on or ignore it`() {
+        used("Claude" to 4, stillOpen = "Claude")
+        prefs.visitLimits = mapOf(keyOf("Claude") to 5)
+        val service = service()
+        service.onAccessibilityEvent(seen("Claude"))
+        settle()
+        settle()
+        assertEquals("a minute left", null, service.message)
+        letPass(60)
+        fun shown() = service.message!!
+        shown().run {
+            measure(View.MeasureSpec.makeMeasureSpec(822, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1826, View.MeasureSpec.EXACTLY))
+            layout(0, 0, 822, 1826)
+        }
+        save("visit", shown())
+        assertTrue(texts(shown()).toString(), "You’ve been here for 5m." in texts(shown()))
+        val ignore = shown().findViewById<View>(R.id.visitIgnore)
+        assertFalse(ignore.isEnabled)
+
+        textView("1 more minute", shown()).performClick()
+        letPass(30)
+        assertEquals(null, service.message)
+        letPass(35)
+        assertTrue("again after a minute", texts(shown()).any { "You’ve been here for 6m." == it })
+        letPass(6)
+        textView("Ignore this time", shown()).performClick()
+        letPass(300)
+        assertEquals("ignored for the rest of the visit", null, service.message)
+        assertTrue(shadowOf(service).globalActionsPerformed.isEmpty())
+
+        // A new service knows nothing of that
+        service.onDestroy()
+        val other = createService()
+        other.onAccessibilityEvent(seen("Claude"))
+        repeat(2) { settle() }
+        MyAccessibilityService.onHome()
+        settle()
+        assertEquals("gone with the app", null, other.message)
+        letPass(3)
+        textView("Close", other.message!!).performClick()
+        settle()
+        assertEquals(listOf(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME), shadowOf(other).globalActionsPerformed)
+        assertEquals(null, other.message)
+        other.onDestroy()
+    }
+
+    @Test
+    fun `the day's limit wins from ignoring the other one`() {
+        used("Claude" to 9, stillOpen = "Claude")
+        prefs.visitLimits = mapOf(keyOf("Claude") to 5)
+        prefs.appLimits = mapOf(keyOf("Claude") to 10)
+        val service = service()
+        service.onAccessibilityEvent(seen("Claude"))
+        repeat(2) { settle() }
+        assertTrue(service.message != null)
+        assertEquals(null, shadowOf(app).nextStartedActivity)
+        letPass(60)
+        assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+        assertEquals(null, service.message)
+        service.onDestroy()
     }
 
     @Test
@@ -964,6 +1047,9 @@ class LauncherScreensTest {
         settle()
         assertEquals(R.id.appPickerFragment, screen)
         tap(textView("Chrome"))
+        assertEquals(listOf("Chrome", "Per day: No limit", "At a time: No limit"), dialogTexts())
+        textView("Per day: No limit", dialogView).performClick()
+        settle()
         save("limit-choices", dialogView)
         textView("1h 30m", dialogView).performClick()
         settle()
@@ -972,11 +1058,25 @@ class LauncherScreensTest {
         save("limit-access", dialogView)
         ShadowDialog.getLatestDialog().dismiss()
         settle()
+        tap(textView("Chrome   1h 30m a day"))
+        textView("At a time: No limit", dialogView).performClick()
+        settle()
+        textView("5m", dialogView).performClick()
+        settle()
+        assertEquals(mapOf(keyOf("Chrome") to 5), prefs.visitLimits)
+        assertTrue("needed for this kind of limit", dialogTexts().any { "accessibility access" in it })
+        ShadowDialog.getLatestDialog().dismiss()
+        settle()
         save("limits")
-        tap(textView("Chrome   1h 30m"))
+        tap(textView("Chrome   1h 30m a day, 5m at a time"))
+        save("limit-kinds", dialogView)
+        textView("Per day: 1h 30m", dialogView).performClick()
+        settle()
         textView("No limit", dialogView).performClick()
         settle()
+        assertEquals("back to both kinds", listOf("Chrome", "Per day: No limit", "At a time: 5m"), dialogTexts())
         assertTrue(prefs.appLimits.isEmpty())
+        assertEquals(setOf(keyOf("Chrome")), prefs.distractingApps)
         prefs.appLimits = mapOf(keyOf("Gmail") to 15)
         val backup = prefs.backup()
         prefs.appLimits = emptyMap()

@@ -39,6 +39,7 @@ import app.olauncher.helper.resetLauncherViaFakeActivity
 import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.helper.showMessageDialog
+import app.olauncher.helper.MyAccessibilityService
 import app.olauncher.helper.showPauseDialog
 import app.olauncher.helper.showTimeUpDialog
 import app.olauncher.helper.showToast
@@ -139,6 +140,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         isResumed = true
         comingBack = false
+        MyAccessibilityService.onHome()
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
     }

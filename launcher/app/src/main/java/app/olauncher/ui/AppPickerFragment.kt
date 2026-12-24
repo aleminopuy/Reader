@@ -35,7 +35,7 @@ class AppPickerFragment : PickerFragment(R.string.search_apps) {
     enum class Purpose(val title: Int, val get: (Prefs) -> Set<String>, val set: (Prefs, Set<String>) -> Unit) {
         PAUSE(R.string.pause_explained, { it.pausedApps }, { prefs, apps -> prefs.pausedApps = apps }),
         DOTS(R.string.dots_explained, { it.dotApps }, { prefs, apps -> prefs.dotApps = apps }),
-        LIMIT(R.string.limits_explained, { it.appLimits.keys }, { prefs, apps -> prefs.appLimits = prefs.appLimits.filterKeys { it in apps } }),
+        LIMIT(R.string.limits_explained, { it.limitedApps }, { _, _ -> }),
     }
 
     private val prefs by lazy { Prefs(requireContext()) }
@@ -95,29 +95,56 @@ class AppPickerFragment : PickerFragment(R.string.search_apps) {
         }
     )
 
-    private fun pickLimit(app: AppChoice) {
-        fun row(label: String, minutes: Int?) = DialogRow(label, checked = { prefs.appLimits[app.key] == minutes }) {
-            val first = prefs.appLimits.isEmpty()
-            prefs.appLimits = if (minutes == null) prefs.appLimits - app.key else prefs.appLimits + (app.key to minutes)
-            MyAccessibilityService.limitsChanged()
-            showChosen()
-            if (first && minutes != null && !canClose) binding.root.post { if (view != null) askToCloseApps() }
-            true
-        }
+    private fun showLimits(app: AppChoice) {
+        fun row(label: Int, limits: Map<String, Int>, pick: () -> Unit) =
+            DialogRow(getString(label, limits[app.key]?.let(::limitLabel) ?: getString(R.string.no_limit))) {
+                pick()
+                false
+            }
         showDialog(
             requireContext().createListDialog(
-                app.name, listOf(5, 15, 30, 45, 60, 90, 120).map { row(limitLabel(it), it) } + row(getString(R.string.no_limit), null)
+                app.name,
+                listOf(
+                    row(R.string.limit_per_day, prefs.appLimits) {
+                        pickMinutes(app, R.string.per_day, listOf(5, 15, 30, 45, 60, 90, 120), prefs.appLimits) { prefs.appLimits = it }
+                    },
+                    row(R.string.limit_at_a_time, prefs.visitLimits) {
+                        pickMinutes(app, R.string.at_a_time, listOf(1, 2, 5, 10, 15, 20, 30), prefs.visitLimits) { prefs.visitLimits = it }
+                    },
+                )
             )
         )
     }
 
+    private fun pickMinutes(app: AppChoice, title: Int, choices: List<Int>, limits: Map<String, Int>, save: (Map<String, Int>) -> Unit) {
+        fun row(label: String, minutes: Int?) = DialogRow(label, checked = { limits[app.key] == minutes }) {
+            val first = prefs.limitedApps.isEmpty()
+            save(if (minutes == null) limits - app.key else limits + (app.key to minutes))
+            MyAccessibilityService.limitsChanged()
+            showChosen()
+            // A limit at a time does nothing without the accessibility service
+            if (minutes != null && !canClose && (first || title == R.string.at_a_time)) askToCloseApps() else showLimits(app)
+            false
+        }
+        showDialog(
+            requireContext().createListDialog(getString(title), choices.map { row(limitLabel(it), it) } + row(getString(R.string.no_limit), null))
+        )
+    }
+
     private fun showChosen() {
-        adapter.details = if (purpose == Purpose.LIMIT) prefs.appLimits.mapValues { limitLabel(it.value) } else emptyMap()
+        val day = prefs.appLimits
+        val visit = prefs.visitLimits
+        adapter.details = if (purpose == Purpose.LIMIT) prefs.limitedApps.associateWith { app ->
+            listOfNotNull(
+                day[app]?.let { getString(R.string.limit_a_day, limitLabel(it)) },
+                visit[app]?.let { getString(R.string.limit_a_time, limitLabel(it)) },
+            ).joinToString(", ")
+        } else emptyMap()
         adapter.chosen = purpose.get(prefs)
     }
 
     private fun toggle(app: AppChoice) {
-        if (purpose == Purpose.LIMIT) return pickLimit(app)
+        if (purpose == Purpose.LIMIT) return showLimits(app)
         val chosen = purpose.get(prefs)
         purpose.set(prefs, if (app.key in chosen) chosen - app.key else chosen + app.key)
         showChosen()
