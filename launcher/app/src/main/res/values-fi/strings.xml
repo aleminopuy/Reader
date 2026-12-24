@@ -139,7 +139,6 @@
     <string name="notification_bar">Ilmoituspalkki</string>
     <string name="private_space">Yksityinen tila</string>
     <string name="invalid_pin_request">Virheellinen kiinnityspyyntö</string>
-    <string name="widgets_not_supported">Widgetejä ei tueta</string>
     <string name="pin_action_not_supported">Tätä kiinnitystoimintoa ei tueta</string>
     <string name="shortcut_pinned">Pikakuvake lisätty</string>
     <string name="shortcut_pin_failed">Pikakuvaketta ei voitu lisätä</string>

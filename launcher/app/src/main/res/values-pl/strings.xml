@@ -137,7 +137,6 @@
     <string name="notification_bar">Pasek powiadomień</string>
     <string name="private_space">Przestrzeń prywatna</string>
     <string name="invalid_pin_request">Nieprawidłowe żądanie przypięcia</string>
-    <string name="widgets_not_supported">Widżety nie są obsługiwane</string>
     <string name="pin_action_not_supported">Ta czynność przypinania nie jest obsługiwana</string>
     <string name="shortcut_pinned">Dodano skrót</string>
     <string name="shortcut_pin_failed">Nie można dodać skrótu</string>

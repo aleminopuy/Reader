@@ -34,6 +34,7 @@ fun View.showPopupMenu(
     val popup = PopupMenu(context, this, Gravity.END)
     if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
     configure(popup.menu)
+    popup.menu.usePickedFont(context)
     if (showIcons) popup.setForceShowIcon(true)
     popup.setOnMenuItemClickListener { item ->
         onItemClick(item)

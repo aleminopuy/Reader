@@ -30,6 +30,8 @@ import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isDarkThemeOn
 import app.olauncher.helper.isDefaultLauncher
 import app.olauncher.helper.OlDialog
+import app.olauncher.helper.WidgetSetup
+import app.olauncher.helper.installPickedFont
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.isTablet
@@ -54,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
     private var messageDialog: OlDialog? = null
+    val widgetSetup by lazy { WidgetSetup(this) { onWidgetsChanged() } }
 
 //    override fun onBackPressed() {
 //        if (navController.currentDestination?.id != R.id.mainFragment)
@@ -71,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         prefs = Prefs(this)
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
         AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
+        installPickedFont()
         super.onCreate(savedInstanceState)
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
@@ -163,12 +167,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
-        backToHomeScreen()
+        if (!widgetSetup.isWaiting) backToHomeScreen()
         super.onStop()
     }
 
     override fun onUserLeaveHint() {
-        backToHomeScreen()
+        if (!widgetSetup.isWaiting) backToHomeScreen()
         super.onUserLeaveHint()
     }
 
@@ -264,6 +268,13 @@ class MainActivity : AppCompatActivity() {
         binding.root.setBackgroundResource(if (prefs.solidBackground) R.color.home_background else 0)
     }
 
+    private fun onWidgetsChanged() {
+        // Back on the home screen if Android closed the launcher in the meantime
+        if (navController.currentDestination?.id == R.id.mainFragment)
+            navController.navigate(R.id.action_mainFragment_to_widgetsFragment)
+        viewModel.widgetsChanged.call()
+    }
+
     private fun backToHomeScreen() {
         if (viewModel.isPrivateSpaceToggling) return
         messageDialog?.dismiss()
@@ -324,6 +335,7 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        widgetSetup.onActivityResult(requestCode, resultCode)
         when (requestCode) {
             Constants.REQUEST_CODE_ENABLE_ADMIN -> {
                 if (resultCode == Activity.RESULT_OK)

@@ -137,7 +137,6 @@
     <string name="notification_bar">通知バー</string>
     <string name="private_space">プライベート スペース</string>
     <string name="invalid_pin_request">無効な固定リクエストです</string>
-    <string name="widgets_not_supported">ウィジェットはサポートされていません</string>
     <string name="pin_action_not_supported">この固定操作はサポートされていません</string>
     <string name="shortcut_pinned">ショートカットを追加しました</string>
     <string name="shortcut_pin_failed">ショートカットを追加できませんでした</string>

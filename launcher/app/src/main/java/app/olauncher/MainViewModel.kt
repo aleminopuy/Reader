@@ -59,6 +59,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val screenTimeValue = MutableLiveData<String>()
     private var screenTimeJob: Job? = null
     val homeEvents = MutableLiveData<List<CalendarEvent>>()
+    val widgetsChanged = SingleLiveEvent<Unit?>()
     private var homeEventsJob: Job? = null
 
     val privateSpaceApps = MutableLiveData<List<AppModel>?>()

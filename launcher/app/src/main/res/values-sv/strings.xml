@@ -138,7 +138,6 @@
     <string name="notification_bar">Aviseringsfält</string>
     <string name="private_space">Privat rum</string>
     <string name="invalid_pin_request">Ogiltig begäran om att fästa</string>
-    <string name="widgets_not_supported">Widgetar stöds inte</string>
     <string name="pin_action_not_supported">Den här fäståtgärden stöds inte</string>
     <string name="shortcut_pinned">Genväg har lagts till</string>
     <string name="shortcut_pin_failed">Det gick inte att lägga till genvägen</string>

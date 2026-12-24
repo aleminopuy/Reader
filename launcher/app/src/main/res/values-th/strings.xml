@@ -139,7 +139,6 @@
     <string name="notification_bar">แถบการแจ้งเตือน</string>
     <string name="private_space">พื้นที่ส่วนตัว</string>
     <string name="invalid_pin_request">คำขอปักหมุดไม่ถูกต้อง</string>
-    <string name="widgets_not_supported">ไม่รองรับวิดเจ็ต</string>
     <string name="pin_action_not_supported">ไม่รองรับการปักหมุดนี้</string>
     <string name="shortcut_pinned">เพิ่มทางลัดแล้ว</string>
     <string name="shortcut_pin_failed">ไม่สามารถเพิ่มทางลัดได้</string>

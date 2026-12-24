@@ -1,13 +1,15 @@
-# Launcher
+# Inkling
 
-A minimal, text-only Android launcher: the time, what's next on your calendar, your apps as a list, and a column of quick launch icons.
+A minimal, text-only Android launcher: the time, what's next on your calendar, your apps as a list, a column of quick launch icons, and a page of widgets one swipe away.
 
 It's a personal fork of [Olauncher](https://github.com/tanujnotes/Olauncher) v6.11.5 by tanujnotes and keeps Olauncher's features (gestures, hidden apps, renaming, private space, double tap to lock). Added here:
 
 - **Calendar.** What's on now, next and tomorrow, with times, a countdown and the location. Tap an event to open it, or long press to choose which calendars count. Declined and cancelled events are left out.
 - **Folders.** Long press an app in the app list → **Folder**. Folders sit in the list among the apps and open in place. Long press a home screen slot to put a folder there. Search always finds every app, in a folder or not.
 - **Quick launch icons.** One next to each app. Long press to pick the app, change the icon or remove it. Settings has the number to show (0–8).
-- Poppins, a solid background (can be switched off for a wallpaper), and no rating, sharing or upgrade prompts.
+- **Widgets.** Swipe right for a scrolling page of them. Long press one to change its height or width, move it or remove it. Switch the page off in settings to open an app with that swipe instead.
+- **Fonts.** Settings → *Font* lists Google Fonts, each name in its own font. The one you pick is downloaded once and kept on the phone.
+- Poppins to start with, a solid black background (can be switched off for a wallpaper), and no rating, sharing or upgrade prompts.
 
 It installs next to the original Olauncher and needs Android 8 or newer.
 
@@ -17,9 +19,10 @@ It installs next to the original Olauncher and needs Android 8 or newer.
 | --- | --- |
 | Swipe up | See all apps, and search |
 | Swipe down | Open notifications |
-| Swipe left / right | Open an app you choose (camera / phone at first) |
+| Swipe right | See your widgets (swipe left to go back) |
+| Swipe left | Open an app you choose (camera at first) |
 | Long press an empty area | Open settings |
-| Long press an app, icon or event | Change it |
+| Long press an app, icon, event or widget | Change it |
 
 ## Building
 
@@ -37,8 +40,10 @@ Android only updates an installed app when the new version is signed with **the 
 
 GitHub Actions builds an APK for every change here (Actions → *Build launcher* → Artifacts). For those builds to install over each other, add two repository secrets: `LAUNCHER_KEYSTORE_BASE64` (the output of `base64 -w0 launcher.jks`) and `LAUNCHER_KEYSTORE_PASSWORD`. Never commit the keystore itself.
 
+`app/src/main/assets/google_fonts.txt` lists the fonts as `name|normal weight|bold weight`. It was made from the data in the [google-font-metadata](https://www.npmjs.com/package/google-font-metadata) package, leaving out barcode, icon and other fonts that are no use for names.
+
 Raise `versionCode` in `app/build.gradle` for each version you install.
 
 ## License
 
-GPL-3.0, like Olauncher; see [LICENSE](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC) and the font is Poppins (OFL); see [licenses](licenses).
+GPL-3.0, like Olauncher; see [LICENSE](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC) and the built-in font is Poppins (OFL); see [licenses](licenses).

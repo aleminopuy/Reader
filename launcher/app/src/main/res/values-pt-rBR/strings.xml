@@ -138,7 +138,6 @@
     <string name="notification_bar">Barra de notificações</string>
     <string name="private_space">Espaço privado</string>
     <string name="invalid_pin_request">Solicitação de fixação inválida</string>
-    <string name="widgets_not_supported">Widgets não são compatíveis</string>
     <string name="pin_action_not_supported">Esta ação de fixação não é compatível</string>
     <string name="shortcut_pinned">Atalho adicionado</string>
     <string name="shortcut_pin_failed">Não foi possível adicionar o atalho</string>

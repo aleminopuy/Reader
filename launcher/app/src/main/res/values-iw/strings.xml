@@ -130,7 +130,6 @@
     <string name="notification_bar">שורת ההתראות</string>
     <string name="private_space">מרחב פרטי</string>
     <string name="invalid_pin_request">בקשת הצמדה לא חוקית</string>
-    <string name="widgets_not_supported">אין תמיכה בווידג\'טים</string>
     <string name="pin_action_not_supported">פעולת הצמדה זו אינה נתמכת</string>
     <string name="shortcut_pinned">קיצור הדרך נוסף</string>
     <string name="shortcut_pin_failed">לא ניתן להוסיף את קיצור הדרך</string>

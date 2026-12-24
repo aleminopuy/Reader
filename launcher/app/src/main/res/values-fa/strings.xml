@@ -141,7 +141,6 @@
     <string name="notification_bar">نوار اعلان‌ها</string>
     <string name="private_space">فضای خصوصی</string>
     <string name="invalid_pin_request">درخواست سنجاق کردن نامعتبر است</string>
-    <string name="widgets_not_supported">ابزارک‌ها پشتیبانی نمی‌شوند</string>
     <string name="pin_action_not_supported">این عملیات سنجاق کردن پشتیبانی نمی‌شود</string>
     <string name="shortcut_pinned">میان‌بر افزوده شد</string>
     <string name="shortcut_pin_failed">افزودن میان‌بر انجام نشد</string>

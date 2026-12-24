@@ -137,7 +137,6 @@
     <string name="notification_bar">Панель уведомлений</string>
     <string name="private_space">Личное пространство</string>
     <string name="invalid_pin_request">Недопустимый запрос на закрепление</string>
-    <string name="widgets_not_supported">Виджеты не поддерживаются</string>
     <string name="pin_action_not_supported">Это действие закрепления не поддерживается</string>
     <string name="shortcut_pinned">Ярлык добавлен</string>
     <string name="shortcut_pin_failed">Не удалось добавить ярлык</string>

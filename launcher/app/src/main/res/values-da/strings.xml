@@ -139,7 +139,6 @@
     <string name="notification_bar">Notifikationsbjælke</string>
     <string name="private_space">Privat område</string>
     <string name="invalid_pin_request">Ugyldig fastgørelsesanmodning</string>
-    <string name="widgets_not_supported">Widgets understøttes ikke</string>
     <string name="pin_action_not_supported">Denne fastgørelseshandling understøttes ikke</string>
     <string name="shortcut_pinned">Genvej tilføjet</string>
     <string name="shortcut_pin_failed">Kunne ikke tilføje genvej</string>

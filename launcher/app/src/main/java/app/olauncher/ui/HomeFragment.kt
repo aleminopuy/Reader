@@ -769,6 +769,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun openSwipeRightApp() {
+        if (prefs.widgetsPage) {
+            if (findNavController().currentDestination?.id == R.id.mainFragment)
+                findNavController().navigate(R.id.action_mainFragment_to_widgetsFragment)
+            return
+        }
         if (!prefs.swipeRightEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeRight,

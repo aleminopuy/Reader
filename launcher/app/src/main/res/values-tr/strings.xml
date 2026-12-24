@@ -138,7 +138,6 @@
     <string name="notification_bar">Bildirim çubuğu</string>
     <string name="private_space">Özel alan</string>
     <string name="invalid_pin_request">Geçersiz sabitleme isteği</string>
-    <string name="widgets_not_supported">Widget\'lar desteklenmiyor</string>
     <string name="pin_action_not_supported">Bu sabitleme işlemi desteklenmiyor</string>
     <string name="shortcut_pinned">Kısayol eklendi</string>
     <string name="shortcut_pin_failed">Kısayol eklenemedi</string>

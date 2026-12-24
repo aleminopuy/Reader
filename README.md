@@ -99,4 +99,4 @@ There is no server. Your emails go straight from Google to your device and are s
 
 ---
 
-This repo also holds an unrelated project: [launcher/](launcher/README.md), a minimal Android launcher based on Olauncher.
+This repo also holds an unrelated project: [Inkling](launcher/README.md) (in `launcher/`), a minimal Android launcher based on Olauncher.

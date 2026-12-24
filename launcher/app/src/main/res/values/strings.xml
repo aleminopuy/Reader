@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Launcher</string>
+    <string name="app_name" translatable="false">Inkling</string>
     <string name="github" translatable="false">Github</string>
     <string name="lock_layout_description" translatable="false">lock layout description to be used a unique id to lock screen</string>
     <!-- Home button for recents feature disabled -->
@@ -173,7 +173,7 @@
     <string name="notification_bar">Notification bar</string>
     <string name="private_space">Private space</string>
     <string name="invalid_pin_request">Invalid pin request</string>
-    <string name="widgets_not_supported">Widgets are not supported</string>
+    <string name="widgets_not_supported">To add widgets, swipe right on the home screen</string>
     <string name="pin_action_not_supported">This pin action is not supported</string>
     <string name="shortcut_pinned">Shortcut added</string>
     <string name="shortcut_pin_failed">Could not add shortcut</string>
@@ -201,6 +201,22 @@
 
     <!-- Quick launch icons -->
     <string name="quick_launch_icons">Quick launch icons</string>
+    <string name="font">Font</string>
+    <string name="system_font">Phone\'s font</string>
+    <string name="popular_fonts">Popular</string>
+    <string name="all_fonts">All fonts</string>
+    <string name="search_fonts">Search fonts</string>
+    <string name="font_failed">Couldn\'t get that font. Check your connection and try again.</string>
+    <string name="widgets_page">Widgets page (swipe right)</string>
+    <string name="widgets_empty">No widgets yet</string>
+    <string name="add_widget">Add widget</string>
+    <string name="widget_failed">Couldn\'t add that widget</string>
+    <string name="widget_height">Height</string>
+    <string name="widget_half_width">Half width</string>
+    <string name="widget_full_width">Full width</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
     <string name="solid_background">Solid background</string>
     <string name="choose_app">Choose app</string>
     <string name="use_default_app">Use default app</string>

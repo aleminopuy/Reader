@@ -138,7 +138,6 @@
     <string name="notification_bar">Traka obavijesti</string>
     <string name="private_space">Privatni prostor</string>
     <string name="invalid_pin_request">Nevažeći zahtjev za prikvačivanje</string>
-    <string name="widgets_not_supported">Widgeti nisu podržani</string>
     <string name="pin_action_not_supported">Ova radnja prikvačivanja nije podržana</string>
     <string name="shortcut_pinned">Prečac je dodan</string>
     <string name="shortcut_pin_failed">Prečac nije moguće dodati</string>

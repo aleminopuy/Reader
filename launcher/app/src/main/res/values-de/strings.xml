@@ -136,7 +136,6 @@
     <string name="notification_bar">Benachrichtigungsleiste</string>
     <string name="private_space">Privater Bereich</string>
     <string name="invalid_pin_request">Ungültige Anheftanfrage</string>
-    <string name="widgets_not_supported">Widgets werden nicht unterstützt</string>
     <string name="pin_action_not_supported">Diese Anheftaktion wird nicht unterstützt</string>
     <string name="shortcut_pinned">Verknüpfung hinzugefügt</string>
     <string name="shortcut_pin_failed">Verknüpfung konnte nicht hinzugefügt werden</string>

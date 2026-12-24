@@ -66,7 +66,7 @@
     </LinearLayout>
 
     <!-- Screen time-->
-    <androidx.appcompat.widget.AppCompatTextView
+    <TextView
         android:id="@+id/tvScreenTime"
         style="@style/TextSmall"
         android:layout_width="wrap_content"

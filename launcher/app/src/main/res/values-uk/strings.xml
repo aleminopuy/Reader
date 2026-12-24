@@ -137,7 +137,6 @@
     <string name="notification_bar">Панель сповіщень</string>
     <string name="private_space">Приватний простір</string>
     <string name="invalid_pin_request">Недійсний запит на закріплення</string>
-    <string name="widgets_not_supported">Віджети не підтримуються</string>
     <string name="pin_action_not_supported">Ця дія закріплення не підтримується</string>
     <string name="shortcut_pinned">Ярлик додано</string>
     <string name="shortcut_pin_failed">Не вдалося додати ярлик</string>

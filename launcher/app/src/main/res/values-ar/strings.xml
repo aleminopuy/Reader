@@ -135,7 +135,6 @@
     <string name="notification_bar">شريط الإشعارات</string>
     <string name="private_space">المساحة الخاصة</string>
     <string name="invalid_pin_request">طلب تثبيت غير صالح</string>
-    <string name="widgets_not_supported">التطبيقات المصغرة غير مدعومة</string>
     <string name="pin_action_not_supported">إجراء التثبيت هذا غير مدعوم</string>
     <string name="shortcut_pinned">تمت إضافة الاختصار</string>
     <string name="shortcut_pin_failed">تعذرت إضافة الاختصار</string>

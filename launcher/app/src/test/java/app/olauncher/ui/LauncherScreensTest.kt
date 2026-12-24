@@ -33,8 +33,10 @@ import app.olauncher.MainActivity
 import app.olauncher.R
 import app.olauncher.data.AppFolder
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
 import app.olauncher.data.appFolderKey
+import app.olauncher.helper.AppFont
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,6 +69,7 @@ class LauncherScreensTest {
     private val names = listOf(
         "Claude", "Labora", "Gmail", "Maps", "Apple Music", "Pocket Casts", "Chrome", "Drive", "Photos", "Signal", "YNAB"
     )
+    private val realFetch = AppFont.fetch
     private lateinit var controller: ActivityController<MainActivity>
     private val activity get() = controller.get()
 
@@ -79,6 +82,7 @@ class LauncherScreensTest {
         ReflectionHelpers.setStaticField(ViewModelProvider.AndroidViewModelFactory::class.java, "_instance", null)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         prefs.firstOpen = false
+        AppFont.use(app, "")
         prefs.firstSettingsOpen = false
         prefs.hideSetDefaultLauncher = true
         prefs.launcherRestartTimestamp = System.currentTimeMillis()
@@ -93,6 +97,11 @@ class LauncherScreensTest {
                 .commit()
         }
         Robolectric.buildContentProvider(FakeCalendar::class.java).create("com.android.calendar")
+    }
+
+    @org.junit.After
+    fun restoreFonts() {
+        AppFont.fetch = realFetch
     }
 
     private fun install(name: String) {
@@ -323,12 +332,245 @@ class LauncherScreensTest {
     }
 
     @Test
+    fun `the app icon draws`() {
+        val icon = app.getDrawable(R.mipmap.ic_launcher) as android.graphics.drawable.AdaptiveIconDrawable
+        val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 512, 512)
+        icon.draw(Canvas(bitmap))
+        System.getenv("SCREENSHOT_DIR")?.let { dir ->
+            File(dir, "icon.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        assertEquals("ink", android.graphics.Color.WHITE, bitmap.getPixel(256, 420))
+        assertEquals("the hole in the nib", android.graphics.Color.BLACK, bitmap.getPixel(256, 313))
+    }
+
+    @Test
     fun `settings open`() {
         launch()
         activity.findNavController(R.id.nav_host_fragment).navigate(R.id.settingsFragment)
         settle()
         save("settings")
         assertEquals("6", find<TextView>(R.id.quickIconsNum).text)
+    }
+
+    private fun openFonts() {
+        activity.findNavController(R.id.nav_host_fragment).navigate(R.id.settingsFragment)
+        settle()
+        find<View>(R.id.fontName).performClick()
+        settle()
+    }
+
+    private fun fontRows() = (find<RecyclerView>(R.id.fontList).adapter as FontAdapter).rows
+
+    private fun tapFont(name: String) {
+        find<androidx.appcompat.widget.SearchView>(R.id.fontSearch).setQuery(name, false)
+        settle()
+        assertEquals(name, (fontRows()[0] as FontRow.Google).font.name)
+        find<RecyclerView>(R.id.fontList).findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+        settle()
+    }
+
+    /** Serves the bundled Poppins Medium as every font. */
+    private fun fakeGoogleFonts(asked: MutableList<String> = mutableListOf()) {
+        val font = app.resources.openRawResource(R.font.poppins_medium).use { it.readBytes() }
+        AppFont.fetch = { url ->
+            synchronized(asked) { asked += url }
+            if ("googleapis" in url) "src: url(https://fonts.gstatic.com/s/x.ttf) format('truetype');".toByteArray() else font
+        }
+    }
+
+    @Test
+    fun `a picked font is saved and used everywhere`() {
+        val asked = mutableListOf<String>()
+        fakeGoogleFonts(asked)
+        launch()
+        openFonts()
+        tapFont("Space Grotesk")
+        assertEquals("Space Grotesk", prefs.fontName)
+        assertTrue(asked.toString(), "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400" in asked)
+        assertTrue(asked.toString(), "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500" in asked)
+
+        // Everything from here on works offline
+        AppFont.fetch = { throw java.io.IOException("offline") }
+        launch()
+        val font = AppFont.picked(app)!!
+        for (id in listOf(R.id.homeApp1, R.id.clock, R.id.date))
+            assertEquals(font, find<TextView>(id).typeface)
+        openDrawer()
+        assertEquals(font, find<TextView>(R.id.search_src_text).typeface)
+    }
+
+    @Test
+    fun `without a connection the font stays as it was`() {
+        AppFont.fetch = { throw java.io.IOException("offline") }
+        launch()
+        openFonts()
+        tapFont("Lora")
+        assertEquals("", prefs.fontName)
+        assertEquals(app.getString(R.string.font_failed), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+    }
+
+    /** Uses the network, so it only runs when pictures are wanted. */
+    @Test
+    fun `real fonts from Google`() {
+        org.junit.Assume.assumeTrue(System.getenv("SCREENSHOT_DIR") != null)
+        allowCalendar()
+        launch()
+        openFonts()
+        repeat(12) { settle() }
+        save("fonts")
+        for (name in listOf("Lora", "JetBrains Mono", "Caveat", "Playfair Display")) {
+            kotlinx.coroutines.runBlocking { AppFont.pick(app, AppFont.allFonts(app).first { it.name == name }) }
+            launch()
+            save("font-" + name.lowercase().replace(" ", "-"))
+            val icons = find<ViewGroup>(R.id.quickIconsLayout)
+            val apps = find<ViewGroup>(R.id.homeAppsLayout).children.filter { it.isVisible }.toList()
+            apps.forEachIndexed { i, row ->
+                val icon = icons.getChildAt(i)
+                assertTrue(name, abs(centerY(row) - centerY(icon)) <= 4)
+            }
+        }
+        openDrawer()
+        save("font-drawer")
+        controller.get().findNavController(R.id.nav_host_fragment).navigate(R.id.settingsFragment)
+        settle()
+        save("font-settings")
+    }
+
+    private fun centerY(view: View) = IntArray(2).also(view::getLocationOnScreen)[1] + view.height / 2
+
+    private fun installWidget(name: String, width: Int, height: Int, setup: Boolean = false) {
+        shadowOf(android.appwidget.AppWidgetManager.getInstance(app)).addInstalledProvidersForProfile(
+            user,
+            android.appwidget.AppWidgetProviderInfo().apply {
+                provider = android.content.ComponentName(packageOf(name), "Widget")
+                label = "$name widget"
+                minWidth = width * 2
+                minHeight = height * 2
+                initialLayout = android.R.layout.simple_list_item_1
+                widgetCategory = android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+                if (setup) configure = android.content.ComponentName(packageOf(name), "Setup")
+                ReflectionHelpers.setField(this, "providerInfo", ActivityInfo().apply {
+                    packageName = packageOf(name)
+                    this.name = "Widget"
+                    applicationInfo = ApplicationInfo().also { it.packageName = packageName; it.uid = Process.myUid() }
+                })
+            }
+        )
+    }
+
+    private fun swipe(fromX: Float, toX: Float) {
+        val root = activity.window.decorView
+        val start = android.os.SystemClock.uptimeMillis()
+        fun send(action: Int, x: Float, at: Long) = android.view.MotionEvent.obtain(start, start + at, action, x, 700f, 0)
+            .also { root.dispatchTouchEvent(it) }.recycle()
+        send(android.view.MotionEvent.ACTION_DOWN, fromX, 0)
+        for (i in 1..5) send(android.view.MotionEvent.ACTION_MOVE, fromX + (toX - fromX) * i / 5, i * 12L)
+        send(android.view.MotionEvent.ACTION_UP, toX, 64)
+        settle()
+    }
+
+    private val screen get() = activity.findNavController(R.id.nav_host_fragment).currentDestination?.id
+
+    @Test
+    fun `swiping goes to the widgets page and back`() {
+        launch()
+        swipe(100f, 600f)
+        assertEquals(R.id.widgetsFragment, screen)
+        assertTrue(find<View>(R.id.widgetsEmpty).isVisible)
+        save("widgets-empty")
+        swipe(100f, 600f)
+        assertEquals("the page is the last one that way", R.id.widgetsFragment, screen)
+        swipe(600f, 100f)
+        assertEquals(R.id.mainFragment, screen)
+    }
+
+    @Test
+    fun `with the widgets page off a swipe opens the chosen app`() {
+        prefs.widgetsPage = false
+        launch()
+        swipe(100f, 600f)
+        assertEquals(R.id.mainFragment, screen)
+        assertEquals(Intent.ACTION_DIAL, shadowOf(app).nextStartedActivity?.action)
+    }
+
+    @Test
+    fun `adding a widget asks for permission, then shows it`() {
+        installWidget("Weather", 110, 110)
+        installWidget("Agenda", 250, 180)
+        shadowOf(android.appwidget.AppWidgetManager.getInstance(app)).setAllowedToBindAppWidgets(false)
+        launch()
+        swipe(100f, 600f)
+        find<View>(R.id.addWidget).performClick()
+        settle()
+        val dialog = ShadowDialog.getLatestDialog()
+        save("widgets-add", dialog.window!!.decorView)
+        val rows = texts(dialog.window!!.decorView)
+        assertTrue(rows.toString(), rows.any { "agenda" in it } && rows.any { "weather" in it })
+        fun row(view: View): View? = when {
+            view is TextView && "agenda" in view.text -> view
+            view is ViewGroup -> view.children.firstNotNullOfOrNull(::row)
+            else -> null
+        }
+        row(dialog.window!!.decorView)!!.performClick()
+        settle()
+        val ask = shadowOf(activity).nextStartedActivityForResult
+        assertEquals(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND, ask.intent.action)
+
+        // Android's question covers the launcher, which mustn't lose its place
+        controller.pause().stop()
+        assertEquals(R.id.widgetsFragment, screen)
+        // The simulated Android numbers widgets from 0, the real one from 1
+        val id = 7
+        prefs.pendingWidgetId = id
+        val manager = android.appwidget.AppWidgetManager.getInstance(app)
+        val agenda = manager.getInstalledProvidersForProfile(user).first { it.provider.packageName == packageOf("Agenda") }
+        shadowOf(manager).addBoundWidget(id, agenda)
+        controller.restart()
+        shadowOf(activity).receiveResult(ask.intent, android.app.Activity.RESULT_OK, null)
+        controller.resume()
+        settle()
+        assertEquals(listOf(HomeWidget(id, 180, false)), prefs.widgets)
+        assertEquals(1, find<ViewGroup>(R.id.widgetsLayout).childCount)
+        assertEquals(0, prefs.pendingWidgetId)
+        controller.pause().stop()
+        assertEquals("leaving afterwards goes home as usual", R.id.mainFragment, screen)
+    }
+
+    @Test
+    fun `turning a widget down leaves nothing behind`() {
+        installWidget("Weather", 110, 110)
+        shadowOf(android.appwidget.AppWidgetManager.getInstance(app)).setAllowedToBindAppWidgets(false)
+        launch()
+        activity.widgetSetup.add(android.appwidget.AppWidgetManager.getInstance(app).getInstalledProvidersForProfile(user).first())
+        val ask = shadowOf(activity).nextStartedActivityForResult
+        shadowOf(activity).receiveResult(ask.intent, android.app.Activity.RESULT_CANCELED, null)
+        assertEquals(emptyList<Any>(), prefs.widgets)
+        assertEquals(0, prefs.pendingWidgetId)
+        assertFalse(activity.widgetSetup.isWaiting)
+    }
+
+    @Test
+    fun `small widgets share a line`() {
+        installWidget("Weather", 110, 110)
+        launch()
+        val info = android.appwidget.AppWidgetManager.getInstance(app).getInstalledProvidersForProfile(user).first()
+        for (id in 1..3) {
+            // The simulated Android never allows adding without asking
+            activity.widgetSetup.add(info)
+            val ask = shadowOf(activity).nextStartedActivityForResult
+            prefs.pendingWidgetId = id
+            shadowOf(android.appwidget.AppWidgetManager.getInstance(app)).addBoundWidget(id, info)
+            shadowOf(activity).receiveResult(ask.intent, android.app.Activity.RESULT_OK, null)
+        }
+        settle()
+        assertEquals(R.id.widgetsFragment, screen)
+        val lines = find<ViewGroup>(R.id.widgetsLayout)
+        assertEquals(2, lines.childCount)
+        val (left, right) = (lines.getChildAt(0) as ViewGroup).children.toList()
+        assertEquals(left.width, right.width)
+        assertEquals("a lone one keeps its size", left.width, (lines.getChildAt(1) as ViewGroup).getChildAt(0).width)
+        save("widgets")
     }
 
     @Test

@@ -136,7 +136,6 @@
     <string name="notification_bar">Bilah pemberitahuan</string>
     <string name="private_space">Ruang pribadi</string>
     <string name="invalid_pin_request">Permintaan penyematan tidak valid</string>
-    <string name="widgets_not_supported">Widget tidak didukung</string>
     <string name="pin_action_not_supported">Tindakan penyematan ini tidak didukung</string>
     <string name="shortcut_pinned">Pintasan ditambahkan</string>
     <string name="shortcut_pin_failed">Tidak dapat menambahkan pintasan</string>

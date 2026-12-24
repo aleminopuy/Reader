@@ -8,7 +8,7 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="PackageVisibilityPolicy,QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!--Used only for downloading wallpapers-->
+    <!--Used only for downloading wallpapers and fonts-->
     <uses-permission android:name="android.permission.INTERNET" />
     <!--Used only to show upcoming events on the home screen-->
     <uses-permission android:name="android.permission.READ_CALENDAR" />

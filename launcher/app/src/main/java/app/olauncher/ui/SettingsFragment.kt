@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -33,6 +34,7 @@ import app.olauncher.data.QuickIcon
 import app.olauncher.databinding.DialogNotWorkingBinding
 import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.AppFont
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.createCalendarPicker
 import app.olauncher.helper.createDialog
@@ -97,6 +99,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateAppThemeText()
         populateTextSize()
         populateBoldFont()
+        binding.fontName.text = prefs.fontName.let {
+            if (it == "") "Poppins" else if (it == AppFont.SYSTEM) getString(R.string.system_font) else it
+        }
+        populateWidgetsPage()
         populateAlignment()
         populateStatusBar()
         populateDateTime()
@@ -130,6 +136,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = false)
             R.id.textSizeValue -> showTextSizeDialog()
             R.id.boldFont -> toggleBoldFont()
+            R.id.fontName -> findNavController().navigate(R.id.action_settingsFragment_to_fontPickerFragment)
+            R.id.widgetsPage -> {
+                prefs.widgetsPage = !prefs.widgetsPage
+                populateWidgetsPage()
+            }
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
@@ -191,6 +202,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.appThemeText.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
+        binding.fontName.setOnClickListener(this)
+        binding.widgetsPage.setOnClickListener(this)
 
         binding.github.setOnClickListener(this)
 
@@ -280,6 +293,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         prefs.solidBackground = !prefs.solidBackground
         populateSolidBackground()
         (requireActivity() as MainActivity).applyBackground()
+    }
+
+    private fun populateWidgetsPage() {
+        binding.widgetsPage.text = getString(if (prefs.widgetsPage) R.string.on else R.string.off)
+        // The page takes over the swipe
+        binding.swipeRightLayout.isVisible = !prefs.widgetsPage
     }
 
     private fun populateSolidBackground() {

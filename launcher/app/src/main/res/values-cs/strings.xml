@@ -139,7 +139,6 @@
     <string name="notification_bar">Panel oznámení</string>
     <string name="private_space">Soukromý prostor</string>
     <string name="invalid_pin_request">Neplatný požadavek na připnutí</string>
-    <string name="widgets_not_supported">Widgety nejsou podporovány</string>
     <string name="pin_action_not_supported">Tato akce připnutí není podporována</string>
     <string name="shortcut_pinned">Zástupce přidán</string>
     <string name="shortcut_pin_failed">Zástupce se nepodařilo přidat</string>

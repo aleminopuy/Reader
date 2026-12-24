@@ -137,7 +137,6 @@
     <string name="notification_bar">通知栏</string>
     <string name="private_space">私密空间</string>
     <string name="invalid_pin_request">无效的固定请求</string>
-    <string name="widgets_not_supported">不支持小部件</string>
     <string name="pin_action_not_supported">不支持此固定操作</string>
     <string name="shortcut_pinned">已添加快捷方式</string>
     <string name="shortcut_pin_failed">无法添加快捷方式</string>

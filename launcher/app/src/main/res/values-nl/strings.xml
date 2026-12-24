@@ -139,7 +139,6 @@
     <string name="notification_bar">Meldingenbalk</string>
     <string name="private_space">Privéruimte</string>
     <string name="invalid_pin_request">Ongeldig vastzetverzoek</string>
-    <string name="widgets_not_supported">Widgets worden niet ondersteund</string>
     <string name="pin_action_not_supported">Deze vastzetactie wordt niet ondersteund</string>
     <string name="shortcut_pinned">Snelkoppeling toegevoegd</string>
     <string name="shortcut_pin_failed">Kan snelkoppeling niet toevoegen</string>

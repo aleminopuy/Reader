@@ -39,6 +39,10 @@ class Prefs(context: Context) {
     // Home button for recents feature disabled
     // private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
 
+    private val FONT_NAME = "FONT_NAME"
+    private val WIDGETS_PAGE = "WIDGETS_PAGE"
+    private val WIDGETS = "WIDGETS"
+    private val PENDING_WIDGET_ID = "PENDING_WIDGET_ID"
     private val SOLID_BACKGROUND = "SOLID_BACKGROUND"
     private val FOLDERS = "FOLDERS"
     private val CALENDAR_EVENTS_NUM = "CALENDAR_EVENTS_NUM"
@@ -229,6 +233,25 @@ class Prefs(context: Context) {
     var hiddenAppsUpdated: Boolean
         get() = prefs.getBoolean(HIDDEN_APPS_UPDATED, false)
         set(value) = prefs.edit { putBoolean(HIDDEN_APPS_UPDATED, value).apply() }
+
+    /** A Google Fonts name, [app.olauncher.helper.AppFont.SYSTEM], or empty for Poppins. */
+    var fontName: String
+        get() = prefs.getString(FONT_NAME, "").toString()
+        set(value) = prefs.edit { putString(FONT_NAME, value) }
+
+    /** Swiping right on the home screen shows widgets instead of opening an app. */
+    var widgetsPage: Boolean
+        get() = prefs.getBoolean(WIDGETS_PAGE, true)
+        set(value) = prefs.edit { putBoolean(WIDGETS_PAGE, value) }
+
+    var widgets: List<HomeWidget>
+        get() = decodeWidgets(prefs.getString(WIDGETS, "[]").toString())
+        set(value) = prefs.edit { putString(WIDGETS, encodeWidgets(value)) }
+
+    /** The widget being set up, or 0. */
+    var pendingWidgetId: Int
+        get() = prefs.getInt(PENDING_WIDGET_ID, 0)
+        set(value) = prefs.edit { putInt(PENDING_WIDGET_ID, value) }
 
     var solidBackground: Boolean
         get() = prefs.getBoolean(SOLID_BACKGROUND, true)

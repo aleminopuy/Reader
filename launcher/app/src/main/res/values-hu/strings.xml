@@ -139,7 +139,6 @@
     <string name="notification_bar">Értesítési sáv</string>
     <string name="private_space">Privát tér</string>
     <string name="invalid_pin_request">Érvénytelen rögzítési kérelem</string>
-    <string name="widgets_not_supported">A modulok nem támogatottak</string>
     <string name="pin_action_not_supported">Ez a rögzítési művelet nem támogatott</string>
     <string name="shortcut_pinned">Parancsikon hozzáadva</string>
     <string name="shortcut_pin_failed">Nem sikerült hozzáadni a parancsikont</string>
