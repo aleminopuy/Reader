@@ -14,18 +14,34 @@ android {
     }
 
     defaultConfig {
-        applicationId "app.olauncher"
-        minSdkVersion 24
+        // Its own id, so it installs next to Olauncher from the Play Store
+        applicationId "app.minimal.launcher"
+        minSdkVersion 26
         targetSdkVersion 36
-        versionCode 117
-        versionName "v6.11.5"
+        versionCode 1
+        versionName "1.0"
 
         resourceConfigurations += ["en", "ar", "cs", "da", "de", "el", "es-rES", "es-rUS", "fa", "fi", "fr", "iw", "hi", "hr", "hu", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt-rBR", "ro", "ru-rRU", "sv", "th", "tr", "uk", "vi", "zh", "zh-rTW"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Android only installs an update signed with the same key as the installed app, so
+    // builds that will go on a phone need a key that stays the same. See README.md.
+    def keystorePath = System.getenv("LAUNCHER_KEYSTORE")
+    signingConfigs {
+        if (keystorePath) {
+            personal {
+                storeFile file(keystorePath)
+                storePassword System.getenv("LAUNCHER_KEYSTORE_PASSWORD")
+                keyAlias "launcher"
+                keyPassword System.getenv("LAUNCHER_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig keystorePath ? signingConfigs.personal : signingConfigs.debug
             debuggable false
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -45,7 +61,12 @@ android {
         includeInApk = false
         includeInBundle = true
     }
+    // Kept from Olauncher so upstream changes stay easy to merge
     namespace 'app.olauncher'
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -69,4 +90,6 @@ dependencies {
     implementation libs.material
 
     testImplementation libs.junit
+    testImplementation libs.robolectric
+    testImplementation libs.test.core
 }

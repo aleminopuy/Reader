@@ -4,4 +4,19 @@
     <dimen name="alphabet_recycler_margin_end">10dp</dimen>
     <dimen name="alphabet_recycler_margin_start">320dp</dimen>
     <dimen name="dialog_blur_behind_radius">4dp</dimen>
+
+    <!-- Sized for Poppins, which is larger than Roboto at the same sp -->
+    <dimen name="text_large">22sp</dimen>
+    <dimen name="text_small">15sp</dimen>
+    <dimen name="time_size">58sp</dimen>
+    <dimen name="date_size">15sp</dimen>
+    <dimen name="event_details_size">12sp</dimen>
+
+    <dimen name="app_padding_vertical">10dp</dimen>
+    <dimen name="drawer_padding_horizontal">24dp</dimen>
+    <dimen name="folder_indent">20dp</dimen>
+    <dimen name="home_app_padding_vertical">8dp</dimen>
+    <dimen name="home_padding_horizontal">16dp</dimen>
+    <dimen name="home_padding_bottom">40dp</dimen>
+    <dimen name="quick_icons_width">64dp</dimen>
 </resources>

@@ -17,6 +17,8 @@ sealed class AppModel : Comparable<AppModel> {
         val activityClassName: String?,
         override val isNew: Boolean = false,
         override val user: UserHandle,
+        /** Listed under an open folder in the drawer */
+        val inFolder: Boolean = false,
     ) : AppModel()
 
     data class PinnedShortcut(
@@ -26,9 +28,22 @@ sealed class AppModel : Comparable<AppModel> {
         val shortcutId: String,
         override val isNew: Boolean = false,
         override val user: UserHandle,
+        /** Listed under an open folder in the drawer */
+        val inFolder: Boolean = false,
     ) : AppModel() {
         val identity: String
             get() = shortcutIdentity(appPackage, shortcutId, user.toString())
+    }
+
+    data class Folder(
+        val id: String,
+        override val appLabel: String,
+        val expanded: Boolean = false,
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        override val key: CollationKey? = null
+        override val appPackage: String = AppFolder(id, appLabel).slotKey
+        override val isNew: Boolean = false
     }
 
     data class PrivateSpaceHeader(

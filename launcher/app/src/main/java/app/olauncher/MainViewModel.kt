@@ -18,12 +18,15 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import app.olauncher.data.AppModel
+import app.olauncher.data.CalendarEvent
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.QuickIcon
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
 import app.olauncher.helper.formattedTimeSpent
 import app.olauncher.helper.getAppsList
+import app.olauncher.helper.getHomeEvents
 import app.olauncher.helper.getPrivateSpaceApps
 import app.olauncher.helper.getPrivateSpaceUserHandle
 import app.olauncher.helper.hasBeenMinutes
@@ -55,6 +58,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     private var screenTimeJob: Job? = null
+    val homeEvents = MutableLiveData<List<CalendarEvent>>()
+    private var homeEventsJob: Job? = null
 
     val privateSpaceApps = MutableLiveData<List<AppModel>?>()
     val privateSpaceLocked = MutableLiveData<Boolean>()
@@ -71,6 +76,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectedApp(appModel: AppModel, flag: Int) {
         if (appModel is AppModel.PrivateSpaceHeader) return
+        val quickIconSlot = flag - Constants.FLAG_SET_QUICK_ICON_1 + 1
+        if (quickIconSlot in 1..QuickIcon.MAX_SLOTS) return saveQuickIcon(appModel, quickIconSlot)
         when (flag) {
             Constants.FLAG_LAUNCH_APP -> {
                 when (appModel) {
@@ -127,6 +134,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveHomeApp(appModel: AppModel, position: Int) {
         when (appModel) {
             is AppModel.PrivateSpaceHeader -> return
+            is AppModel.Folder -> prefs.setHomeFolder(position, appModel)
             is AppModel.App -> {
                 when (position) {
                     1 -> {
@@ -284,7 +292,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.Folder -> return
             is AppModel.App -> {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel
@@ -322,6 +330,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         updateSwipeApps()
+    }
+
+    private fun saveQuickIcon(appModel: AppModel, slot: Int) {
+        prefs.setQuickIcon(
+            slot,
+            prefs.getQuickIcon(slot).copy(
+                appName = appModel.appLabel,
+                appPackage = appModel.appPackage,
+                appClassName = (appModel as? AppModel.App)?.activityClassName.orEmpty(),
+                appUser = appModel.user.toString(),
+                shortcutId = (appModel as? AppModel.PinnedShortcut)?.shortcutId.orEmpty(),
+            )
+        )
+        refreshHome(false)
+    }
+
+    fun loadHomeEvents() {
+        homeEventsJob?.cancel()
+        homeEventsJob = viewModelScope.launch {
+            homeEvents.value = getHomeEvents(appContext, prefs)
+        }
     }
 
     private fun saveClockApp(appModel: AppModel) {

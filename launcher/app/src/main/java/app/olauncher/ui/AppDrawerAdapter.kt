@@ -5,6 +5,7 @@ import android.content.pm.LauncherApps
 import android.os.UserHandle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +23,7 @@ import app.olauncher.databinding.AdapterAppDrawerBinding
 import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
 import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.hideKeyboard
+import app.olauncher.helper.isPrivateSpaceProfile
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.showKeyboard
 
@@ -33,6 +35,7 @@ class AppDrawerAdapter(
     private val appDeleteListener: (AppModel) -> Unit,
     private val appHideListener: (AppModel, Int) -> Unit,
     private val appRenameListener: (AppModel, String) -> Unit,
+    private val appFolderListener: (AppModel) -> Unit,
     private val privateSpaceToggleListener: () -> Unit = {},
     private val privateSpaceSettingsListener: () -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
@@ -48,6 +51,8 @@ class AppDrawerAdapter(
 
                 oldItem is AppModel.PinnedShortcut && newItem is AppModel.PinnedShortcut ->
                     oldItem.identity == newItem.identity
+
+                oldItem is AppModel.Folder && newItem is AppModel.Folder -> oldItem.id == newItem.id
 
                 oldItem is AppModel.PrivateSpaceHeader && newItem is AppModel.PrivateSpaceHeader -> true
 
@@ -67,6 +72,9 @@ class AppDrawerAdapter(
     private val myUserHandle = android.os.Process.myUserHandle()
 
     var appsList: MutableList<AppModel> = mutableListOf()
+
+    // What a search looks through. Differs from appsList when some apps are tucked away in folders
+    private var searchList: List<AppModel> = emptyList()
     var appFilteredList: MutableList<AppModel> = mutableListOf()
 
     override fun getItemViewType(position: Int): Int {
@@ -118,7 +126,8 @@ class AppDrawerAdapter(
                     appDeleteListener,
                     appInfoListener,
                     appHideListener,
-                    appRenameListener
+                    appRenameListener,
+                    appFolderListener
                 )
             }
         } catch (e: Exception) {
@@ -135,7 +144,7 @@ class AppDrawerAdapter(
                 autoLaunch = allowAutoLaunch && (charSearch?.startsWith(" ")?.not() ?: true)
 
                 val appFilteredList = (if (charSearch.isNullOrBlank()) appsList
-                else appsList.filter { app ->
+                else searchList.filter { app ->
                     app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
                 } as MutableList<AppModel>)
 
@@ -168,6 +177,7 @@ class AppDrawerAdapter(
                 && flag == Constants.FLAG_LAUNCH_APP
                 && appFilteredList.isNotEmpty()
                 && appFilteredList[0] !is AppModel.PrivateSpaceHeader
+                && appFilteredList[0] !is AppModel.Folder
                 // Skip the empty bottom-padding item, left alone when the app list is empty
                 && appFilteredList[0].appPackage.isNotEmpty()
             ) {
@@ -179,7 +189,8 @@ class AppDrawerAdapter(
         }
     }
 
-    fun setAppList(appsList: MutableList<AppModel>) {
+    fun setAppList(appsList: MutableList<AppModel>, searchList: List<AppModel> = appsList) {
+        this.searchList = searchList
         // Add empty app for bottom padding in recyclerview and assign to list
         appsList.add(
             AppModel.App(
@@ -197,7 +208,7 @@ class AppDrawerAdapter(
     }
 
     fun launchFirstInList() {
-        val first = appFilteredList.firstOrNull { it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() }
+        val first = appFilteredList.firstOrNull { it !is AppModel.PrivateSpaceHeader && it !is AppModel.Folder && it.appPackage.isNotEmpty() }
         if (first != null) appClickListener(first)
     }
 
@@ -229,7 +240,9 @@ class AppDrawerAdapter(
             appInfoListener: (AppModel) -> Unit,
             appHideListener: (AppModel, Int) -> Unit,
             appRenameListener: (AppModel, String) -> Unit,
+            appFolderListener: (AppModel) -> Unit,
         ) = with(binding) {
+            val folder = appModel as? AppModel.Folder
             appHideLayout.visibility = View.GONE
             renameLayout.visibility = View.GONE
             appTitle.visibility = View.VISIBLE
@@ -240,6 +253,29 @@ class AppDrawerAdapter(
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
+            appTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                0,
+                0,
+                when {
+                    folder == null -> 0
+                    folder.expanded -> R.drawable.ic_chevron_up
+                    else -> R.drawable.ic_chevron_down
+                },
+                0
+            )
+            val inFolder = when (appModel) {
+                is AppModel.App -> appModel.inFolder
+                is AppModel.PinnedShortcut -> appModel.inFolder
+                else -> false
+            }
+            val edge = root.resources.getDimensionPixelSize(R.dimen.drawer_padding_horizontal)
+            val indented = edge + if (inFolder) root.resources.getDimensionPixelSize(R.dimen.folder_indent) else 0
+            appTitle.setPaddingRelative(
+                if (appLabelGravity == Gravity.END) edge else indented,
+                appTitle.paddingTop,
+                if (appLabelGravity == Gravity.END) indented else edge,
+                appTitle.paddingBottom
+            )
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener { clickListener(appModel) }
@@ -247,12 +283,12 @@ class AppDrawerAdapter(
             appTitle.setOnLongClickListener {
                 if (appModel.appPackage.isNotEmpty()) {
                     appDelete.alpha = when (
-                        appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
+                        folder != null || appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
                     ) {
                         true -> 1.0f
                         false -> 0.5f
                     }
-                    appDelete.text = if (appModel is AppModel.PinnedShortcut)
+                    appDelete.text = if (folder != null || appModel is AppModel.PinnedShortcut)
                         root.context.getString(R.string.remove)
                     else
                         root.context.getString(R.string.delete)
@@ -268,6 +304,11 @@ class AppDrawerAdapter(
                     appHideLayout.visibility = View.VISIBLE
                     // Only allow renaming non hidden apps
                     appRename.isVisible = flag != Constants.FLAG_HIDDEN_APPS
+                    // A folder itself can only be renamed or removed
+                    appFolder.isVisible = folder == null && flag != Constants.FLAG_HIDDEN_APPS
+                            && !isPrivateSpaceProfile(root.context, appModel.user)
+                    appHide.isVisible = folder == null
+                    appInfo.isVisible = folder == null
                 }
                 true
             }
@@ -275,7 +316,7 @@ class AppDrawerAdapter(
             // Configure rename behavior
             appRename.setOnClickListener {
                 if (appModel.appPackage.isNotEmpty()) {
-                    etAppRename.hint = getAppName(etAppRename.context, appModel.appPackage, appModel.user)
+                    etAppRename.hint = folder?.appLabel ?: getAppName(etAppRename.context, appModel.appPackage, appModel.user)
                     etAppRename.setText(appModel.appLabel)
                     etAppRename.setSelectAllOnFocus(true)
                     renameLayout.visibility = View.VISIBLE
@@ -338,6 +379,11 @@ class AppDrawerAdapter(
             appRenameClose.setOnClickListener {
                 renameLayout.visibility = View.GONE
                 appTitle.visibility = View.VISIBLE
+            }
+            appFolder.setOnClickListener {
+                appHideLayout.visibility = View.GONE
+                appTitle.visibility = View.VISIBLE
+                appFolderListener(appModel)
             }
             appHide.setOnClickListener { appHideListener(appModel, bindingAdapterPosition) }
         }

@@ -1,8 +1,12 @@
 package app.olauncher.ui
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
 import android.os.BatteryManager
@@ -10,40 +14,66 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import app.olauncher.BuildConfig
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppFolder
 import app.olauncher.data.AppModel
+import app.olauncher.data.CalendarEvent
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.QuickIcon
+import app.olauncher.data.QuickIconType
 import app.olauncher.databinding.FragmentHomeBinding
+import app.olauncher.databinding.ItemHomeEventBinding
+import app.olauncher.databinding.ItemQuickIconBinding
+import app.olauncher.helper.DialogRow
+import app.olauncher.helper.OlDialog
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.createCalendarPicker
+import app.olauncher.helper.createListDialog
 import app.olauncher.helper.dpToPx
+import app.olauncher.helper.eventDetails
+import app.olauncher.helper.eventTitle
 import app.olauncher.helper.expandNotificationDrawer
+import app.olauncher.helper.folderKey
+import app.olauncher.helper.getAppsList
+import app.olauncher.helper.getCalendars
 import app.olauncher.helper.getChangedAppTheme
 import app.olauncher.helper.getUserHandleFromString
+import app.olauncher.helper.hasCalendarPermission
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.openAlarmApp
+import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openCalendar
+import app.olauncher.helper.openCalendarEvent
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
+import app.olauncher.helper.openQuickIconDefault
 import app.olauncher.helper.setPlainWallpaperByTheme
+import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,6 +86,17 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
+    private var dialog: OlDialog? = null
+    private var minuteReceiver: BroadcastReceiver? = null
+    private var couldAskForCalendar = false
+
+    private val calendarPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) viewModel.loadHomeEvents()
+            // Android has stopped showing its prompt, which leaves the app's settings page
+            else if (!couldAskForCalendar && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR))
+                openAppInfo(requireContext(), android.os.Process.myUserHandle(), BuildConfig.APPLICATION_ID)
+        }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -83,6 +124,29 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.isOlauncherDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+        startMinuteUpdates()
+    }
+
+    override fun onPause() {
+        // Also closes an open folder when the home button is pressed
+        dialog?.dismiss()
+        dialog = null
+        minuteReceiver?.let { requireContext().unregisterReceiver(it) }
+        minuteReceiver = null
+        super.onPause()
+    }
+
+    /** Keeps the date, battery and "in 25 min" current while the home screen stays open. */
+    private fun startMinuteUpdates() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (_binding == null) return
+                populateDateTime()
+                viewModel.loadHomeEvents()
+            }
+        }
+        requireContext().registerReceiver(receiver, IntentFilter(Intent.ACTION_TIME_TICK))
+        minuteReceiver = receiver
     }
 
     override fun onClick(view: View) {
@@ -132,14 +196,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, prefs.appName1.isNotEmpty(), true)
-            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, prefs.appName2.isNotEmpty(), true)
-            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, prefs.appName3.isNotEmpty(), true)
-            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, prefs.appName4.isNotEmpty(), true)
-            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, prefs.appName5.isNotEmpty(), true)
-            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, prefs.appName6.isNotEmpty(), true)
-            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, prefs.appName7.isNotEmpty(), true)
-            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, prefs.appName8.isNotEmpty(), true)
+            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, canRenameSlot(1), true)
+            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, canRenameSlot(2), true)
+            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, canRenameSlot(3), true)
+            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, canRenameSlot(4), true)
+            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, canRenameSlot(5), true)
+            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, canRenameSlot(6), true)
+            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, canRenameSlot(7), true)
+            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, canRenameSlot(8), true)
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -173,6 +237,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return true
     }
 
+    // A folder is renamed in the app list, where the change applies everywhere
+    private fun canRenameSlot(location: Int): Boolean =
+        prefs.getAppName(location).isNotEmpty() && !AppFolder.isSlotKey(prefs.getAppPackage(location))
+
     private fun initObservers() {
         if (prefs.firstSettingsOpen) {
             binding.firstRunTips.visibility = View.VISIBLE
@@ -188,8 +256,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     prefs.dailyWallpaper = false
                     viewModel.cancelWallpaperWorker()
                 }
-                prefs.homeBottomAlignment = false
-                setHomeAlignment()
             }
             if (binding.firstRunTips.isVisible) return@Observer
             binding.setDefaultLauncher.isVisible = it.not() && prefs.hideSetDefaultLauncher.not()
@@ -202,6 +268,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
             it?.let { binding.tvScreenTime.text = it }
+        }
+        viewModel.homeEvents.observe(viewLifecycleOwner) {
+            populateEvents(it)
         }
         // Home button for recents feature disabled
         // viewModel.showRecentApps.observe(viewLifecycleOwner) {
@@ -256,6 +325,18 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun setHomeAlignment(horizontalGravity: Int = prefs.homeAlignment) {
         val verticalGravity = if (prefs.homeBottomAlignment) Gravity.BOTTOM else Gravity.CENTER_VERTICAL
+        // Keep hints out of the way of the apps, wherever those are
+        val hintGravity = if (prefs.homeBottomAlignment) Gravity.CENTER_VERTICAL else Gravity.BOTTOM
+        listOf(binding.firstRunTips to Gravity.START, binding.setDefaultLauncher to Gravity.CENTER_HORIZONTAL)
+            .forEach { (hint, side) ->
+                hint.layoutParams = (hint.layoutParams as FrameLayout.LayoutParams).apply { gravity = hintGravity or side }
+            }
+        // The icons go on whichever side the app names leave free
+        binding.quickIconsLayout.gravity = verticalGravity
+        binding.quickIconsLayout.layoutParams = (binding.quickIconsLayout.layoutParams as FrameLayout.LayoutParams)
+            .apply { gravity = if (horizontalGravity == Gravity.END) Gravity.START else Gravity.END }
+        keepAppNamesClearOfIcons(horizontalGravity)
+        binding.eventsLayout.children.forEach { alignEvent(ItemHomeEventBinding.bind(it), horizontalGravity) }
         binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
         binding.dateTimeLayout.gravity = horizontalGravity
         binding.homeApp1.gravity = horizontalGravity
@@ -269,12 +350,11 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateDateTime() {
-        binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
 
 //        var dateText = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date())
-        val dateFormat = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("EEE. d MMM.", Locale.getDefault())
         var dateText = dateFormat.format(Date())
 
         if (!prefs.showStatusBar) {
@@ -283,7 +363,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             if (battery > 0)
                 dateText = getString(R.string.day_battery, dateText, battery)
         }
-        binding.date.text = dateText.replace(".,", ",")
+        // Some languages already end their short names with a dot
+        binding.date.text = dateText.replace("..", ".")
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -316,6 +397,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun populateHomeScreen(appCountUpdated: Boolean) {
         if (appCountUpdated) hideHomeApps()
         populateDateTime()
+        viewModel.loadHomeEvents()
+        populateQuickIcons()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
@@ -387,6 +470,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         isShortcut: Boolean,
         shortcutId: String?,
     ): Boolean {
+        if (AppFolder.isSlotKey(packageName)) {
+            // Read the name from the folder, so renaming it there shows up here
+            val folder = prefs.folders.find { it.slotKey == packageName }
+            textView.text = folder?.name.orEmpty()
+            return folder != null
+        }
+
         // Get user handle for the app/shortcut
         val userHandle = getUserHandleFromString(requireContext(), userString)
 
@@ -497,6 +587,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun homeAppClicked(location: Int) {
+        if (AppFolder.isSlotKey(prefs.getAppPackage(location))) {
+            openFolder(AppFolder.idFromSlotKey(prefs.getAppPackage(location)))
+            return
+        }
         launchAppOrShortcut(
             appName = prefs.getAppName(location),
             packageName = prefs.getAppPackage(location),
@@ -505,6 +599,173 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             isShortcut = prefs.getIsShortcut(location),
             userString = prefs.getAppUser(location)
         )
+    }
+
+    private fun openFolder(folderId: String) {
+        val folder = prefs.folders.find { it.id == folderId } ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            // The loaded list can include hidden apps, right after picking an app for a slot
+            val hidden = prefs.hiddenApps
+            val apps = (viewModel.appList.value ?: getAppsList(requireContext(), prefs))
+                .filter { it.folderKey in folder.apps && it.folderKey !in hidden }
+            showDialog(
+                requireContext().createListDialog(folder.name, apps.map { app ->
+                    DialogRow(app.appLabel) {
+                        viewModel.selectedApp(app, Constants.FLAG_LAUNCH_APP)
+                        true
+                    }
+                })
+            )
+        }
+    }
+
+    private fun showDialog(newDialog: OlDialog) {
+        dialog?.dismiss()
+        dialog = newDialog
+        newDialog.showRespectingStatusBar()
+    }
+
+    // Calendar
+
+    private fun populateEvents(events: List<CalendarEvent>) {
+        val layout = binding.eventsLayout
+        layout.removeAllViews()
+        if (prefs.calendarEventsNum == 0) return
+        if (!requireContext().hasCalendarPermission()) {
+            addEventRow(getString(R.string.show_calendar_events), "").root.setOnClickListener { askForCalendar() }
+            return
+        }
+        val now = System.currentTimeMillis()
+        events.forEach { event ->
+            val row = addEventRow(requireContext().eventTitle(event, now), requireContext().eventDetails(event, now))
+            row.root.setOnClickListener { requireContext().openCalendarEvent(event) }
+            row.root.setOnLongClickListener {
+                showCalendarPicker()
+                true
+            }
+        }
+    }
+
+    private fun addEventRow(title: String, details: String): ItemHomeEventBinding =
+        ItemHomeEventBinding.inflate(layoutInflater, binding.eventsLayout, true).apply {
+            eventTitle.text = title
+            eventDetails.text = details
+            eventDetails.isVisible = details.isNotEmpty()
+            alignEvent(this, prefs.homeAlignment)
+        }
+
+    private fun alignEvent(row: ItemHomeEventBinding, horizontalGravity: Int) {
+        row.eventTitle.gravity = horizontalGravity
+        row.eventDetails.gravity = horizontalGravity
+    }
+
+    private fun askForCalendar() {
+        couldAskForCalendar = shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)
+        calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+    }
+
+    private fun showCalendarPicker() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            showDialog(
+                requireContext().createCalendarPicker(prefs, getCalendars(requireContext())) { viewModel.loadHomeEvents() }
+            )
+        }
+    }
+
+    // Quick launch icons
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun populateQuickIcons() {
+        val layout = binding.quickIconsLayout
+        layout.removeAllViews()
+        for (slot in 1..prefs.quickIconsNum) {
+            val quickIcon = prefs.getQuickIcon(slot)
+            val view = ItemQuickIconBinding.inflate(layoutInflater, layout, true).root
+            view.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, quickIcon.type.icon, 0)
+            view.contentDescription = quickIcon.appName.ifEmpty { getString(quickIcon.type.label) }
+            view.setOnTouchListener(
+                getViewSwipeTouchListener(
+                    requireContext(),
+                    view,
+                    onTap = { openQuickIcon(slot) },
+                    onLongPress = { showQuickIconMenu(it, slot) },
+                )
+            )
+            // For d-pad, keyboard and TalkBack; touch is consumed by the listener above
+            view.setOnClickListener { openQuickIcon(slot) }
+            view.setOnLongClickListener {
+                showQuickIconMenu(it, slot)
+                true
+            }
+        }
+        keepAppNamesClearOfIcons(prefs.homeAlignment)
+    }
+
+    private fun keepAppNamesClearOfIcons(horizontalGravity: Int) {
+        val edge = resources.getDimensionPixelSize(R.dimen.home_padding_horizontal)
+        val icons = if (prefs.quickIconsNum > 0) resources.getDimensionPixelSize(R.dimen.quick_icons_width) else edge
+        // Centered names keep both sides equal, so they stay in the middle of the screen
+        binding.homeAppsLayout.setPaddingRelative(
+            if (horizontalGravity == Gravity.START) edge else icons,
+            binding.homeAppsLayout.paddingTop,
+            if (horizontalGravity == Gravity.END) edge else icons,
+            binding.homeAppsLayout.paddingBottom
+        )
+    }
+
+    private fun openQuickIcon(slot: Int) {
+        val quickIcon = prefs.getQuickIcon(slot)
+        when {
+            quickIcon.hasApp -> launchAppOrShortcut(
+                appName = quickIcon.appName,
+                packageName = quickIcon.appPackage,
+                activityClassName = quickIcon.appClassName,
+                shortcutId = quickIcon.shortcutId,
+                isShortcut = quickIcon.shortcutId.isNotEmpty(),
+                userString = quickIcon.appUser
+            )
+
+            quickIcon.type == QuickIconType.APPS -> showAppList(Constants.FLAG_LAUNCH_APP)
+            else -> requireContext().openQuickIconDefault(quickIcon.type)
+        }
+    }
+
+    private fun showQuickIconMenu(anchor: View, slot: Int) {
+        val quickIcon = prefs.getQuickIcon(slot)
+        anchor.showPopupMenu(
+            configure = { menu ->
+                menu.add(Menu.NONE, R.string.choose_app, 0, R.string.choose_app)
+                if (quickIcon.hasApp) menu.add(Menu.NONE, R.string.use_default_app, 1, R.string.use_default_app)
+                menu.add(Menu.NONE, R.string.change_icon, 2, R.string.change_icon)
+                menu.add(Menu.NONE, R.string.remove, 3, R.string.remove)
+            }
+        ) { item ->
+            when (item.itemId) {
+                R.string.choose_app -> showAppList(Constants.FLAG_SET_QUICK_ICON_1 + slot - 1, includeHiddenApps = true)
+                R.string.use_default_app -> updateQuickIcon(slot, QuickIcon(quickIcon.type))
+                R.string.change_icon -> showIconTypeMenu(anchor, slot)
+                R.string.remove -> {
+                    prefs.removeQuickIcon(slot)
+                    populateQuickIcons()
+                }
+            }
+        }
+    }
+
+    private fun showIconTypeMenu(anchor: View, slot: Int) {
+        anchor.showPopupMenu(
+            showIcons = true,
+            configure = { menu ->
+                QuickIconType.entries.forEach { menu.add(Menu.NONE, it.ordinal, it.ordinal, it.label).setIcon(it.icon) }
+            }
+        ) { item ->
+            updateQuickIcon(slot, prefs.getQuickIcon(slot).copy(type = QuickIconType.entries[item.itemId]))
+        }
+    }
+
+    private fun updateQuickIcon(slot: Int, quickIcon: QuickIcon) {
+        prefs.setQuickIcon(slot, quickIcon)
+        populateQuickIcons()
     }
 
     private fun openSwipeRightApp() {
@@ -686,7 +947,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun getViewSwipeTouchListener(context: Context, view: View): View.OnTouchListener {
+    private fun getViewSwipeTouchListener(
+        context: Context,
+        view: View,
+        onTap: (View) -> Unit = ::textOnClick,
+        onLongPress: (View) -> Unit = { textOnLongClick(it) },
+    ): View.OnTouchListener {
         return object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
@@ -710,12 +976,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onLongClick(view: View) {
                 super.onLongClick(view)
-                textOnLongClick(view)
+                // The long press fires after a delay, by which time the screen may be gone
+                if (_binding != null) onLongPress(view)
             }
 
             override fun onClick(view: View) {
                 super.onClick(view)
-                textOnClick(view)
+                onTap(view)
             }
         }
     }

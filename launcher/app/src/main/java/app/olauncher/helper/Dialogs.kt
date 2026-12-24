@@ -8,13 +8,18 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.LinearLayout
 import androidx.annotation.MenuRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
+import app.olauncher.R
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
+import app.olauncher.databinding.DialogNameBinding
+import app.olauncher.databinding.ItemDialogRowBinding
 
 /**
  * Shows a popup menu hanging off the end edge of this view.
@@ -22,12 +27,14 @@ import app.olauncher.databinding.DialogBaseBinding
  */
 fun View.showPopupMenu(
     @MenuRes menuRes: Int = 0,
+    showIcons: Boolean = false,
     configure: (Menu) -> Unit = {},
     onItemClick: (MenuItem) -> Unit,
 ): PopupMenu {
     val popup = PopupMenu(context, this, Gravity.END)
     if (menuRes != 0) popup.menuInflater.inflate(menuRes, popup.menu)
     configure(popup.menu)
+    if (showIcons) popup.setForceShowIcon(true)
     popup.setOnMenuItemClickListener { item ->
         onItemClick(item)
         true
@@ -73,6 +80,7 @@ fun Context.createDialog(
     @StringRes title: Int,
     @StringRes action: Int,
     @StringRes message: Int = 0,
+    titleText: String? = null,
     @StringRes neutral: Int = 0,
     onNeutral: () -> Unit = {},
     onAction: () -> Unit = {},
@@ -80,8 +88,10 @@ fun Context.createDialog(
 ): OlDialog {
     val dialog = OlDialog(this)
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
-    binding.tvTitle.setText(title)
-    binding.tvAction.setText(action)
+    if (titleText != null) binding.tvTitle.text = titleText
+    else binding.tvTitle.setText(title)
+    if (action != 0) binding.tvAction.setText(action)
+    binding.tvAction.isVisible = action != 0
     if (message != 0) {
         binding.tvMessage.setText(message)
         binding.tvMessage.isVisible = true
@@ -116,5 +126,80 @@ fun Context.showMessageDialog(
 ): OlDialog {
     val dialog = createDialog(title, action, message = message, onAction = onAction)
     dialog.showRespectingStatusBar()
+    return dialog
+}
+
+/** A tappable line in a [createListDialog]. [onClick] returns true to close the dialog. */
+class DialogRow(
+    val label: String,
+    val checked: () -> Boolean = { false },
+    val onClick: () -> Boolean,
+)
+
+/** Title with a close icon and a list of rows, for picking folders, calendars and the apps in a folder. */
+fun Context.createListDialog(title: String, rows: List<DialogRow>): OlDialog {
+    lateinit var dialog: OlDialog
+    dialog = createDialog(title = 0, titleText = title, action = 0) { container ->
+        LinearLayout(container.context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 12.dpToPx(), 0, 8.dpToPx())
+            val views = rows.map { row ->
+                row to ItemDialogRowBinding.inflate(LayoutInflater.from(context), this, true).root
+            }
+            fun showChecks() = views.forEach { (row, view) ->
+                view.isSelected = row.checked()
+                view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    0, 0, if (row.checked()) R.drawable.ic_check else 0, 0
+                )
+            }
+            views.forEach { (row, view) ->
+                view.text = row.label
+                view.setOnClickListener {
+                    if (row.onClick()) dialog.dismiss() else showChecks()
+                }
+            }
+            showChecks()
+        }
+    }
+    return dialog
+}
+
+/** Switches calendars on and off for the home screen. */
+fun Context.createCalendarPicker(prefs: Prefs, calendars: List<CalendarInfo>, onChange: () -> Unit): OlDialog {
+    val sharedNames = calendars.groupingBy { it.name }.eachCount()
+    return createListDialog(getString(R.string.calendars), calendars.map { calendar ->
+        val id = calendar.id.toString()
+        DialogRow(
+            // Several accounts can each have a calendar called "Holidays"
+            label = if (sharedNames.getValue(calendar.name) > 1) "${calendar.name} (${calendar.account})" else calendar.name,
+            checked = { id !in prefs.hiddenCalendars },
+        ) {
+            val hidden = prefs.hiddenCalendars
+            prefs.hiddenCalendars = if (id in hidden) hidden - id else hidden + id
+            onChange()
+            false
+        }
+    })
+}
+
+/** Asks for a name, e.g. for a new folder. [onName] isn't called when it's left blank. */
+fun Context.createNameDialog(@StringRes title: Int, onName: (String) -> Unit): OlDialog {
+    lateinit var field: DialogNameBinding
+    val dialog = createDialog(
+        title = title,
+        action = R.string.okay,
+        onAction = {
+            val name = field.name.text.toString().trim()
+            if (name.isNotEmpty()) onName(name)
+        }
+    ) { container ->
+        DialogNameBinding.inflate(LayoutInflater.from(container.context), container, false).also { field = it }.root
+    }
+    field.name.setOnEditorActionListener { _, actionId, _ ->
+        if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+        dialog.findViewById<View>(R.id.tvAction)?.performClick()
+        true
+    }
+    dialog.setOnShowListener { field.name.showKeyboard() }
     return dialog
 }

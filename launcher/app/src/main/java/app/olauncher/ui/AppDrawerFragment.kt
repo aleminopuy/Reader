@@ -20,11 +20,22 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.Recycler
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppFolder
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.QuickIcon
+import app.olauncher.data.folderOf
+import app.olauncher.data.renamed
+import app.olauncher.data.withAppIn
 import app.olauncher.databinding.FragmentAppDrawerBinding
+import app.olauncher.helper.DialogRow
+import app.olauncher.helper.OlDialog
+import app.olauncher.helper.arrangeIntoFolders
+import app.olauncher.helper.createListDialog
+import app.olauncher.helper.createNameDialog
 import app.olauncher.helper.deletePinnedShortcut
+import app.olauncher.helper.folderKey
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -35,6 +46,7 @@ import app.olauncher.helper.openUrl
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
+import java.util.UUID
 
 class AppDrawerFragment : BaseFragment() {
 
@@ -50,6 +62,8 @@ class AppDrawerFragment : BaseFragment() {
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
     private var currentPrivateSpaceAvailable: Boolean = false
+    private val expandedFolderIds = mutableSetOf<String>()
+    private var dialog: OlDialog? = null
 
     private val viewModel: MainViewModel by activityViewModels()
     private var _binding: FragmentAppDrawerBinding? = null
@@ -82,7 +96,7 @@ class AppDrawerFragment : BaseFragment() {
     private fun initViews() {
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
-        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
+        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP || isQuickIconFlag(flag))
             binding.search.queryHint = "Please select an app"
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
@@ -151,6 +165,11 @@ class AppDrawerFragment : BaseFragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
+                if (appModel is AppModel.Folder && flag == Constants.FLAG_LAUNCH_APP) {
+                    if (!expandedFolderIds.remove(appModel.id)) expandedFolderIds.add(appModel.id)
+                    updateCombinedAppList()
+                    return@AppDrawerAdapter
+                }
                 viewModel.selectedApp(appModel, flag)
                 if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
                     findNavController().popBackStack(R.id.mainFragment, false)
@@ -168,6 +187,7 @@ class AppDrawerFragment : BaseFragment() {
             appDeleteListener = { appModel ->
                 when (appModel) {
                     is AppModel.PrivateSpaceHeader -> {}
+                    is AppModel.Folder -> prefs.folders = prefs.folders.filter { it.id != appModel.id }
                     is AppModel.PinnedShortcut ->
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
                             requireContext().deletePinnedShortcut(
@@ -219,6 +239,12 @@ class AppDrawerFragment : BaseFragment() {
                 viewModel.getHiddenApps()
             },
             appRenameListener = { appModel, renameLabel ->
+                if (appModel is AppModel.Folder) {
+                    if (renameLabel.isNotBlank()) prefs.folders = prefs.folders.renamed(appModel.id, renameLabel)
+                    binding.search.hideKeyboard()
+                    updateCombinedAppList()
+                    return@AppDrawerAdapter
+                }
                 val identifier = when (appModel) {
                     is AppModel.PinnedShortcut -> appModel.identity
                     is AppModel.App -> appModel.appPackage
@@ -227,6 +253,7 @@ class AppDrawerFragment : BaseFragment() {
                 prefs.setAppRenameLabel(identifier, renameLabel)
                 viewModel.getAppList()
             },
+            appFolderListener = { showFolderPicker(it) },
             privateSpaceToggleListener = {
                 viewModel.togglePrivateSpaceLock()
             },
@@ -294,18 +321,74 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateCombinedAppList() {
         val apps = currentAppList ?: return
-        val combined = apps.toMutableList()
+        val folders = prefs.folders
+        val combined = when (flag) {
+            Constants.FLAG_LAUNCH_APP -> arrangeIntoFolders(apps, folders, expandedFolderIds)
+
+            // A home slot can hold a whole folder, so offer those before the apps
+            in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_HOME_APP_8 ->
+                folders.map { AppModel.Folder(it.id, it.name) } + apps
+
+            else -> apps
+        }.toMutableList()
+        // Searching ignores folders: every app stays one query away
+        val searchable = if (flag == Constants.FLAG_LAUNCH_APP) apps.toMutableList() else combined.toMutableList()
 
         if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
             combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
             if (!currentPrivateSpaceLocked) {
-                currentPrivateSpaceApps?.let { combined.addAll(it) }
+                currentPrivateSpaceApps?.let {
+                    combined.addAll(it)
+                    searchable.addAll(it)
+                }
             }
         }
 
-        adapter.setAppList(combined)
+        adapter.setAppList(combined, searchable)
         adapter.filter.filter(binding.search.query)
     }
+
+    private fun showFolderPicker(appModel: AppModel) {
+        val appKey = appModel.folderKey ?: return
+        val folders = prefs.folders
+        val current = folders.folderOf(appKey)
+
+        fun moveTo(folderId: String?): Boolean {
+            prefs.folders = prefs.folders.withAppIn(appKey, folderId)
+            updateCombinedAppList()
+            return true
+        }
+
+        val rows = folders.map { folder ->
+            DialogRow(folder.name, checked = { folder.id == current?.id }) { moveTo(folder.id) }
+        } + DialogRow(getString(R.string.new_folder)) {
+            // Runs after this dialog has closed, so the two don't overlap
+            binding.root.post { showNewFolderDialog(appKey) }
+            true
+        } + listOfNotNull(
+            current?.let { DialogRow(getString(R.string.remove_from_folder, it.name)) { moveTo(null) } }
+        )
+        binding.search.hideKeyboard()
+        showDialog(requireContext().createListDialog(appModel.appLabel, rows))
+    }
+
+    private fun showNewFolderDialog(appKey: String) {
+        val context = context ?: return
+        showDialog(context.createNameDialog(R.string.new_folder) { name ->
+            val folder = AppFolder(UUID.randomUUID().toString(), name)
+            prefs.folders = (prefs.folders + folder).withAppIn(appKey, folder.id)
+            updateCombinedAppList()
+        })
+    }
+
+    private fun showDialog(newDialog: OlDialog) {
+        dialog?.dismiss()
+        dialog = newDialog
+        newDialog.showRespectingStatusBar()
+    }
+
+    private fun isQuickIconFlag(flag: Int) =
+        flag in Constants.FLAG_SET_QUICK_ICON_1 until Constants.FLAG_SET_QUICK_ICON_1 + QuickIcon.MAX_SLOTS
 
     private fun initClickListeners() {
         binding.appRename.setOnClickListener {
@@ -379,6 +462,8 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        dialog?.dismiss()
+        dialog = null
         super.onDestroyView()
         searchTextView = null
         _binding = null

@@ -1,43 +1,44 @@
-![Olauncher](https://repository-images.githubusercontent.com/278638069/db0acb80-661b-11eb-803e-926cae5dccb4)
+# Launcher
 
+A minimal, text-only Android launcher: the time, what's next on your calendar, your apps as a list, and a column of quick launch icons.
 
-# Olauncher | Minimal AF Launcher
-AF stands for Ad-Free! :D
+It's a personal fork of [Olauncher](https://github.com/tanujnotes/Olauncher) v6.11.5 by tanujnotes and keeps Olauncher's features (gestures, hidden apps, renaming, private space, double tap to lock). Added here:
 
-[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
-    alt="Get it on Play Store"
-    height="80" align="middle">](https://play.google.com/store/apps/details?id=app.olauncher)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="80" align="middle">](https://f-droid.org/packages/app.olauncher)
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroidButtonGreyBorder_nofont.png"
-    alt="Get it on IzzyOnDroid"
-    height="54" hspace="13" align="middle">](https://apt.izzysoft.de/packages/app.olauncher)
+- **Calendar.** What's on now, next and tomorrow, with times, a countdown and the location. Tap an event to open it, or long press to choose which calendars count. Declined and cancelled events are left out.
+- **Folders.** Long press an app in the app list → **Folder**. Folders sit in the list among the apps and open in place. Long press a home screen slot to put a folder there. Search always finds every app, in a folder or not.
+- **Quick launch icons.** One next to each app. Long press to pick the app, change the icon or remove it. Settings has the number to show (0–8).
+- Poppins, a solid background (can be switched off for a wallpaper), and no rating, sharing or upgrade prompts.
 
-#### Install using [Play Store,](https://play.google.com/store/apps/details?id=app.olauncher) [F-Droid,](https://f-droid.org/packages/app.olauncher) [IzzyOnDroid](https://apt.izzysoft.de/packages/app.olauncher) or the [latest APK.](https://github.com/tanujnotes/Olauncher/releases/)
+It installs next to the original Olauncher and needs Android 8 or newer.
 
-To maintain the simplicity of the launcher, a few niche features are available but hidden.
+## Using it
 
-Please check out the **[About](https://tanujnotes.substack.com/p/olauncher-minimal-af-launcher?utm_source=github)** page in the Olauncher settings for a complete list of features and **FAQs**.
+| Do this | To |
+| --- | --- |
+| Swipe up | See all apps, and search |
+| Swipe down | Open notifications |
+| Swipe left / right | Open an app you choose (camera / phone at first) |
+| Long press an empty area | Open settings |
+| Long press an app, icon or event | Change it |
 
-##
+## Building
 
-License: [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html)
+Needs JDK 17+ and the Android SDK (platform 36).
 
-Developer: [@tanujnotes](https://x.com/tanujnotes)
+```sh
+./gradlew testDebugUnitTest   # SCREENSHOT_DIR=/some/dir also saves pictures of each screen
+./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
+```
 
-##
+Android only updates an installed app when the new version is signed with **the same key**. Set these to sign with yours; without them the build uses a throwaway debug key:
 
-### Other apps from team Olauncher:
+- `LAUNCHER_KEYSTORE`: path to the keystore. The key's alias must be `launcher`.
+- `LAUNCHER_KEYSTORE_PASSWORD`
 
-- [Pro Launcher](https://play.google.com/store/apps/details?id=app.prolauncher) - Pro version of Olauncher with extra features like widgets, weather, folders, etc.
+GitHub Actions builds an APK for every change here (Actions → *Build launcher* → Artifacts). For those builds to install over each other, add two repository secrets: `LAUNCHER_KEYSTORE_BASE64` (the output of `base64 -w0 launcher.jks`) and `LAUNCHER_KEYSTORE_PASSWORD`. Never commit the keystore itself.
 
-- [Note to Self](https://play.google.com/store/apps/details?id=com.makenotetoself) - Free and [open source](https://github.com/jeerovan/ntsapp) notes app with chat like interface and end-to-end encryption.
+Raise `versionCode` in `app/build.gradle` for each version you install.
 
-- [Pentastic](https://play.google.com/store/apps/details?id=app.pentastic) - Free and [open source](https://github.com/tanujnotes/Pentastic). A minimal tasks, notes and reminders app.
+## License
 
-- [Supernova](https://github.com/tanujnotes/Supernova) - Free and [open source](https://github.com/tanujnotes/Supernova) alternative of Nova Launcher.
-
-##
-
-Thank you!
+GPL-3.0, like Olauncher; see [LICENSE](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC) and the font is Poppins (OFL); see [licenses](licenses).

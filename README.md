@@ -96,3 +96,7 @@ The app always loads the newest files when you're online, so a pushed change sho
 ## Privacy
 
 There is no server. Your emails go straight from Google to your device and are stored only in that browser's local storage. The only third party involved is the RSS proxy, which sees which feed URLs you fetch through it.
+
+---
+
+This repo also holds an unrelated project: [launcher/](launcher/README.md), a minimal Android launcher based on Olauncher.
