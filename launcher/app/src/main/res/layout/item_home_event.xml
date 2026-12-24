@@ -3,27 +3,51 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingVertical="3dp">
 
-    <TextView
-        android:id="@+id/eventTitle"
-        style="@style/TextDefault"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textSize="@dimen/date_size"
-        tools:text="9:30 Standup" />
+        android:layout_weight="1"
+        android:layoutDirection="locale"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/eventTitle"
+            style="@style/TextDefault"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="@dimen/date_size"
+            tools:text="9:30 Standup" />
+
+        <TextView
+            android:id="@+id/eventDetails"
+            style="@style/TextDefault"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?attr/primaryColorTrans50"
+            android:textSize="@dimen/event_details_size"
+            tools:text="in 25 min, until 10:00 · Room 4" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/eventDetails"
-        style="@style/TextDefault"
-        android:layout_width="match_parent"
+        android:id="@+id/join"
+        style="@style/TextSmallBold"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="?attr/primaryColorTrans50"
-        android:textSize="@dimen/event_details_size"
-        tools:text="in 25 min, until 10:00 · Room 4" />
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/join"
+        android:visibility="gone"
+        tools:visibility="visible" />
 </LinearLayout>

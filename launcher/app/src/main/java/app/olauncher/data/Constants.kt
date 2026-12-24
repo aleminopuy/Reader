@@ -14,6 +14,12 @@ object Constants {
         const val DIGITAL_WELLBEING = "DIGITAL_WELLBEING"
     }
 
+    object NoteGesture {
+        const val OFF = 0
+        const val DOUBLE_TAP = 1
+        const val SWIPE_LEFT = 2
+    }
+
     object DateTime {
         const val OFF = 0
         const val ON = 1

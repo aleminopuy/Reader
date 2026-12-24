@@ -31,6 +31,10 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
 import app.olauncher.R
+import app.olauncher.MainViewModel
+import app.olauncher.helper.NotificationDots
+import app.olauncher.data.QuickIcon
+import app.olauncher.data.AppModel
 import app.olauncher.data.AppFolder
 import app.olauncher.data.Constants
 import app.olauncher.data.HomeWidget
@@ -85,6 +89,7 @@ class LauncherScreensTest {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         prefs.firstOpen = false
         AppFont.use(app, "")
+        NotificationDots.update(emptySet())
         prefs.firstSettingsOpen = false
         prefs.hideSetDefaultLauncher = true
         prefs.launcherRestartTimestamp = System.currentTimeMillis()
@@ -243,7 +248,7 @@ class LauncherScreensTest {
         val adapter = find<RecyclerView>(R.id.recyclerView).adapter as AppDrawerAdapter
         adapter.filter.filter("p")
         settle()
-        assertEquals(listOf("Apple Music", "Maps", "Photos", "Pocket Casts"), drawerRows())
+        assertEquals(listOf("Apple Music", "Maps", "Photos", "Pocket Casts", "Search the web for “p”"), drawerRows())
     }
 
     @Test
@@ -522,11 +527,276 @@ class LauncherScreensTest {
         for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
             android.view.MotionEvent.obtain(time, time + 50L * action, action, at[0] + view.width / 2f, at[1] + view.height / 2f, 0)
                 .also { activity.window.decorView.dispatchTouchEvent(it) }.recycle()
-            settle()
         }
+        settle()
     }
 
     private val screen get() = activity.findNavController(R.id.nav_host_fragment).currentDestination?.id
+
+    private class Rows(private val rows: (List<String>) -> List<Array<Any?>>) : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(uri: Uri, columns: Array<String>?, w: String?, a: Array<String>?, o: String?): Cursor =
+            MatrixCursor(columns!!).apply { rows(uri.pathSegments).forEach(::addRow) }
+
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+        override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+    }
+
+    private fun addPeople() {
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
+        val people = Rows { path ->
+            when {
+                "filter" !in path -> listOf(arrayOf("+44 20 7946 0001", 2, null), arrayOf("020 7946 0001", 1, null), arrayOf("555 0102", 3, null))
+                path.last().startsWith("gma") -> listOf(arrayOf(8L, "g", "Gma"))
+                path.last().startsWith("ro") -> listOf(arrayOf(7L, "r", "Rosa Diaz"), arrayOf(7L, "r", "Rosa Diaz"))
+                else -> emptyList()
+            }
+        }
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal("com.android.contacts", people)
+    }
+
+    private fun search(text: String) {
+        find<androidx.appcompat.widget.SearchView>(R.id.search).setQuery(text, false)
+        settle()
+    }
+
+    private fun openAppList() {
+        activity.findNavController(R.id.nav_host_fragment).navigate(
+            R.id.action_mainFragment_to_appListFragment, androidx.core.os.bundleOf(Constants.Key.FLAG to Constants.FLAG_LAUNCH_APP)
+        )
+        settle()
+    }
+
+    private fun appRows() = find<RecyclerView>(R.id.recyclerView).children.flatMap { texts(it) }.toList()
+    private val dialogView get() = ShadowDialog.getLatestDialog().window!!.decorView
+
+    private fun openSettings() {
+        activity.findNavController(R.id.nav_host_fragment).navigate(R.id.action_mainFragment_to_settingsFragment)
+        settle()
+    }
+
+    @Test
+    fun `a call that's on now can be joined`() {
+        allowCalendar()
+        launch()
+        save("join")
+        val joins = find<ViewGroup>(R.id.eventsLayout).children.map { it.findViewById<View>(R.id.join) }.toList()
+        assertEquals("only the one that's on", listOf(true, false, false), joins.map { it.isVisible })
+        tap(joins[0])
+        assertEquals("https://meet.google.com/abc-defg-hij", shadowOf(app).nextStartedActivity.dataString)
+    }
+
+    @Test
+    fun `a paused app waits before it opens`() {
+        prefs.pausedApps = setOf(keyOf("Claude"))
+        launch()
+        var opened = 0
+        ViewModelProvider(activity)[MainViewModel::class.java].let { model ->
+            val claude = AppModel.App("Claude", null, packageOf("Claude"), null, false, user)
+            model.afterPause(claude) { opened++ }
+            settle()
+            assertEquals(0, opened)
+            val open = dialogView.findViewById<TextView>(R.id.tvAction)
+            save("pause", dialogView)
+            assertFalse(open.isEnabled)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(6))
+            assertTrue(open.isEnabled)
+            assertEquals("Open", open.text)
+            open.performClick()
+            assertEquals(1, opened)
+            model.afterPause(claude.copy(appPackage = packageOf("Gmail"))) { opened++ }
+            assertEquals("others open straight away", 2, opened)
+        }
+        // The real way in
+        ShadowDialog.reset()
+        find<View>(R.id.homeApp1).performClick()
+        settle()
+        assertTrue("Claude" in texts(dialogView))
+    }
+
+    @Test
+    fun `chosen apps get a dot when something is waiting`() {
+        prefs.dotApps = setOf(keyOf("Claude"), keyOf("Signal"))
+        prefs.folders = listOf(AppFolder("f", "Chat", listOf(keyOf("Signal"))))
+        launch()
+        NotificationDots.update(setOf(keyOf("Claude"), keyOf("Gmail"), keyOf("Signal")))
+        settle()
+        assertEquals("Claude •", find<TextView>(R.id.homeApp1).text.toString())
+        assertEquals("not chosen", "Gmail", find<TextView>(R.id.homeApp3).text.toString())
+        save("dots")
+        openAppList()
+        assertTrue(appRows().toString(), "Claude •" in appRows() && "Chat •" in appRows() && "Gmail" in appRows())
+        save("dots-list")
+        activity.onBackPressedDispatcher.onBackPressed()
+        NotificationDots.update(emptySet())
+        settle()
+        assertEquals("Claude", find<TextView>(R.id.homeApp1).text.toString())
+        assertEquals("the saved name is untouched", "Claude", prefs.appName1)
+    }
+
+    @Test
+    fun `search does sums and finds people and the web`() {
+        addPeople()
+        launch()
+        openAppList()
+        search("15% of 80")
+        assertEquals(listOf("= 12", "Search the web for “15% of 80”"), appRows())
+        tap(textView("= 12"))
+        val clipboard = app.getSystemService(android.content.ClipboardManager::class.java)
+        assertEquals("12", clipboard.primaryClip!!.getItemAt(0).text)
+
+        search("ro")
+        assertEquals(listOf("Chrome", "Rosa Diaz", "Search the web for “ro”"), appRows().sorted())
+        assertEquals("a person might be who was meant", R.id.appListFragment, screen)
+        save("search")
+        tap(textView("Rosa Diaz"))
+        save("contact", dialogView)
+        assertEquals(
+            listOf("Rosa Diaz", "Call Mobile, +44 20 7946 0001", "Call Work, 555 0102", "Text Mobile, +44 20 7946 0001", "Text Work, 555 0102", "Open contact"),
+            texts(dialogView)
+        )
+        textView("Text Work, 555 0102", dialogView).performClick()
+        assertEquals("smsto:555%200102", shadowOf(app).nextStartedActivity.dataString)
+    }
+
+    @Test
+    fun `the last app left still opens by itself`() {
+        launch()
+        openAppList()
+        search("yna")
+        assertEquals("the offers of contacts and the web don't count", R.id.mainFragment, screen)
+    }
+
+    @Test
+    fun `turning contacts down stops the offer`() {
+        launch()
+        openAppList()
+        search("zz")
+        assertEquals(listOf("Search contacts too", "Search the web for “zz”"), appRows())
+        prefs.searchContacts = false
+        search("zzz")
+        assertEquals(listOf("Search the web for “zzz”"), appRows())
+        tap(textView("Search the web for “zzz”"))
+        assertEquals(Intent.ACTION_WEB_SEARCH, shadowOf(app).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `a quick note is kept until it's sent`() {
+        val keep = android.content.ComponentName("test.keep", "Note")
+        val takesText = android.content.IntentFilter(Intent.ACTION_SEND).apply { addCategory(Intent.CATEGORY_DEFAULT); addDataType("text/plain") }
+        shadowOf(app.packageManager).apply {
+            addOrUpdateActivity(ActivityInfo().apply {
+                packageName = "test.keep"; name = "Note"; exported = true; nonLocalizedLabel = "Keep"
+                applicationInfo = ApplicationInfo().also { it.packageName = "test.keep"; it.nonLocalizedLabel = "Keep" }
+            })
+            addIntentFilterForActivity(keep, takesText)
+        }
+        prefs.noteGesture = Constants.NoteGesture.SWIPE_LEFT
+        launch()
+        swipe(600f, 100f)
+        dialogView.findViewById<TextView>(R.id.note).text = "Buy ink"
+        controller.pause().resume()
+        settle()
+        swipe(600f, 100f)
+        assertEquals("Buy ink", dialogView.findViewById<TextView>(R.id.note).text.toString())
+        dialogView.findViewById<View>(R.id.tvAction).performClick()
+        settle()
+        textView("Keep", dialogView).performClick()
+        settle()
+        val sent = shadowOf(app).nextStartedActivity
+        assertEquals(keep, sent.component)
+        assertEquals("Buy ink", sent.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("", prefs.noteDraft)
+        swipe(600f, 100f)
+        assertTrue("To Keep" in texts(dialogView))
+        save("note", dialogView)
+    }
+
+    @Test
+    fun `double tap takes a note unless it locks the phone`() {
+        assertEquals(Constants.NoteGesture.DOUBLE_TAP, prefs.noteGesture)
+        launch()
+        val start = android.os.SystemClock.uptimeMillis()
+        listOf(0L to 0, 40L to 1, 140L to 0, 180L to 1).forEach { (at, action) ->
+            android.view.MotionEvent.obtain(start, start + at, action, 400f, 900f, 0)
+                .also { activity.window.decorView.dispatchTouchEvent(it) }.recycle()
+        }
+        settle()
+        assertTrue("Quick note" in texts(dialogView))
+        prefs.lockModeOn = true
+        assertEquals(Constants.NoteGesture.OFF, prefs.noteGesture)
+    }
+
+    @Test
+    fun `settings go to a file and back`() {
+        prefs.quickIconsNum = 3
+        prefs.pausedApps = setOf(keyOf("Chrome"))
+        prefs.setQuickIcon(1, QuickIcon(QuickIconType.MAIL, icon = "coffee"))
+        prefs.textSizeScale = 1.2f
+        prefs.hiddenCalendars = setOf("1")
+        val backup = prefs.backup()
+        assertFalse("calendar numbers differ between phones", "HIDDEN_CALENDARS" in backup)
+        prefs.quickIconsNum = 8
+        prefs.pausedApps = emptySet()
+        prefs.dotApps = setOf("x|y")
+        prefs.textSizeScale = 1f
+        prefs.hiddenCalendars = setOf("2")
+        assertTrue(prefs.restore(backup))
+        assertEquals(3, prefs.quickIconsNum)
+        assertEquals(setOf(keyOf("Chrome")), prefs.pausedApps)
+        assertEquals("coffee", prefs.getQuickIcon(1).icon)
+        assertEquals(1.2f, prefs.textSizeScale)
+        assertEquals("set after the backup", emptySet<String>(), prefs.dotApps)
+        assertEquals("not in the backup", setOf("2"), prefs.hiddenCalendars)
+        assertEquals("Claude", prefs.appName1)
+
+        for (bad in listOf("", "{}", "[]", backup.replace("Inkling", "Other"), backup.replace("\"version\": 1", "\"version\": 2"), backup.replace("\"int\"", "\"text\"")))
+            assertFalse(bad.take(60), prefs.restore(bad))
+        assertEquals("a bad file changes nothing", 3, prefs.quickIconsNum)
+    }
+
+    @Test
+    fun `apps are picked in settings`() {
+        launch()
+        openSettings()
+        find<View>(R.id.dotApps).performClick()
+        settle()
+        assertTrue("needs access first", "Notification dots" in texts(dialogView))
+        save("dots-access", dialogView)
+        find<View>(R.id.quickNote).performClick()
+        settle()
+        save("note-gesture", dialogView)
+        textView("Swipe left", dialogView).performClick()
+        assertEquals("Swipe left", find<TextView>(R.id.quickNote).text)
+        val scroll = find<android.widget.ScrollView>(R.id.scrollView)
+        scroll.scrollTo(0, 100_000)
+        settle()
+        save("settings-apps")
+        find<View>(R.id.pausedApps).performClick()
+        settle()
+        assertEquals(R.id.appPickerFragment, screen)
+        tap(textView("Chrome"))
+        assertEquals(setOf(keyOf("Chrome")), prefs.pausedApps)
+        save("pick-apps")
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        assertEquals("1", find<TextView>(R.id.pausedApps).text)
+    }
+
+    @Test
+    fun `choosing a file comes back to settings`() {
+        launch()
+        openSettings()
+        find<View>(R.id.backUp).performClick()
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, shadowOf(activity).nextStartedActivityForResult.intent.action)
+        controller.pause().stop()
+        assertEquals(R.id.settingsFragment, screen)
+        controller.restart().resume()
+        controller.pause().stop()
+        assertEquals("leaving afterwards goes home as usual", R.id.mainFragment, screen)
+    }
 
     @Test
     fun `swiping goes to the widgets page and back`() {
@@ -656,16 +926,20 @@ class LauncherScreensTest {
         override fun onCreate() = true
         override fun query(uri: Uri, columns: Array<String>?, w: String?, a: Array<String>?, o: String?): Cursor {
             val cursor = MatrixCursor(columns!!)
+            if (uri.path == "/extendedproperties") {
+                cursor.addRow(arrayOf<Any?>(6, "{\"uri\":\"https://meet.google.com/abc-defg-hij\"}"))
+                return cursor
+            }
             val now = System.currentTimeMillis()
             val minute = 60_000L
             val today = java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
             val day = Constants.ONE_DAY_IN_MILLIS
-            cursor.addRow(arrayOf<Any?>(1, "Design review", now + 25 * minute, now + 55 * minute, 0, "Room 4, Level 2", "1", null, 1))
-            cursor.addRow(arrayOf<Any?>(2, "Declined", now + 5 * minute, now + 55 * minute, 0, null, "1", 1, 2))
-            cursor.addRow(arrayOf<Any?>(3, "Focused mode", today, today + day, 1, null, "2", null, 0))
-            cursor.addRow(arrayOf<Any?>(4, "Call with a very long name that cannot possibly fit on one line", now + 90 * minute, now + 120 * minute, 0, "https://meet.google.com/x", "2", 1, 1))
-            cursor.addRow(arrayOf<Any?>(5, "Christmas", today + day, today + 2 * day, 1, null, "2", 1, 0))
-            cursor.addRow(arrayOf<Any?>(6, "Standup", now - 5 * minute, now + 10 * minute, 0, null, "3", 1, 1))
+            cursor.addRow(arrayOf<Any?>(1, "Design review", now + 25 * minute, now + 55 * minute, 0, "Room 4, Level 2", "1", null, 1, null, null))
+            cursor.addRow(arrayOf<Any?>(2, "Declined", now + 5 * minute, now + 55 * minute, 0, null, "1", 1, 2, null, null))
+            cursor.addRow(arrayOf<Any?>(3, "Focused mode", today, today + day, 1, null, "2", null, 0, null, null))
+            cursor.addRow(arrayOf<Any?>(4, "Call with a very long name that cannot possibly fit on one line", now + 90 * minute, now + 120 * minute, 0, "https://meet.google.com/x", "2", 1, 1, null, null))
+            cursor.addRow(arrayOf<Any?>(5, "Christmas", today + day, today + 2 * day, 1, null, "2", 1, 0, null, null))
+            cursor.addRow(arrayOf<Any?>(6, "Standup", now - 5 * minute, now + 10 * minute, 0, null, "3", 1, 1, null, null))
             return cursor
         }
 

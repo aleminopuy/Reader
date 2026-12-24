@@ -11,6 +11,7 @@ import app.olauncher.R
 import app.olauncher.data.CalendarEvent
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.meetingLinkIn
 import app.olauncher.data.selectHomeEvents
 import app.olauncher.data.shortLocation
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ suspend fun getHomeEvents(context: Context, prefs: Prefs): List<CalendarEvent> =
         to = now + 3 * Constants.ONE_DAY_IN_MILLIS,
         hiddenCalendars = prefs.hiddenCalendars,
     )
-    selectHomeEvents(events, now, ZoneId.systemDefault(), prefs.calendarEventsNum)
+    withStoredLinks(context, selectHomeEvents(events, now, ZoneId.systemDefault(), prefs.calendarEventsNum))
 }
 
 private fun queryEvents(context: Context, from: Long, to: Long, hiddenCalendars: Set<String>): List<CalendarEvent> {
@@ -55,6 +56,8 @@ private fun queryEvents(context: Context, from: Long, to: Long, hiddenCalendars:
         CalendarContract.Instances.CALENDAR_ID,
         CalendarContract.Instances.STATUS,
         CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+        CalendarContract.Instances.DESCRIPTION,
+        CalendarContract.Instances.CUSTOM_APP_URI,
     )
     val events = mutableListOf<CalendarEvent>()
     try {
@@ -73,6 +76,7 @@ private fun queryEvents(context: Context, from: Long, to: Long, hiddenCalendars:
                     end = cursor.getLong(3),
                     allDay = cursor.getInt(4) == 1,
                     location = cursor.getString(5).orEmpty(),
+                    link = meetingLinkIn(cursor.getString(5), cursor.getString(10), cursor.getString(9)),
                 )
             }
         }
@@ -80,6 +84,26 @@ private fun queryEvents(context: Context, from: Long, to: Long, hiddenCalendars:
         e.printStackTrace()
     }
     return events
+}
+
+/** Calendar apps can keep the call's link out of the event's text, in extra properties of their own. */
+private fun withStoredLinks(context: Context, events: List<CalendarEvent>): List<CalendarEvent> {
+    val missing = events.filter { it.link.isEmpty() && !it.spansDays }.map { it.id }.distinct()
+    if (missing.isEmpty()) return events
+    val links = mutableMapOf<Long, String>()
+    try {
+        context.contentResolver.query(
+            CalendarContract.ExtendedProperties.CONTENT_URI,
+            arrayOf(CalendarContract.ExtendedProperties.EVENT_ID, CalendarContract.ExtendedProperties.VALUE),
+            "${CalendarContract.ExtendedProperties.EVENT_ID} IN (${missing.joinToString()})", null, null
+        )?.use { cursor ->
+            while (cursor.moveToNext())
+                meetingLinkIn(cursor.getString(1)).takeIf { it.isNotEmpty() }?.let { links.putIfAbsent(cursor.getLong(0), it) }
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+    return events.map { event -> links[event.id]?.let { event.copy(link = it) } ?: event }
 }
 
 /** The calendars that are switched on in the user's calendar app. */

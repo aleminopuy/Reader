@@ -39,6 +39,7 @@ import app.olauncher.helper.resetLauncherViaFakeActivity
 import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.helper.showMessageDialog
+import app.olauncher.helper.showPauseDialog
 import app.olauncher.helper.showToast
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -56,6 +57,9 @@ class MainActivity : AppCompatActivity() {
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
     private var messageDialog: OlDialog? = null
+    /** Set just before opening one of Android's own screens, to come back to the same place afterwards. */
+    var comingBack = false
+    private val staysPut get() = comingBack || widgetSetup.isWaiting
     val widgetSetup by lazy { WidgetSetup(this) { onWidgetsChanged() } }
 
 //    override fun onBackPressed() {
@@ -132,6 +136,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         isResumed = true
+        comingBack = false
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
     }
@@ -167,12 +172,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
-        if (!widgetSetup.isWaiting) backToHomeScreen()
+        if (!staysPut) backToHomeScreen()
         super.onStop()
     }
 
     override fun onUserLeaveHint() {
-        if (!widgetSetup.isWaiting) backToHomeScreen()
+        if (!staysPut) backToHomeScreen()
         super.onUserLeaveHint()
     }
 
@@ -207,6 +212,10 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
+        }
+        viewModel.pausedLaunch.observe(this) {
+            messageDialog?.dismiss()
+            messageDialog = showPauseDialog(this, it)
         }
         viewModel.showDialog.observe(this) {
             when (it) {

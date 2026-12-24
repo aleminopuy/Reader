@@ -67,6 +67,12 @@
         tools:layout="@layout/fragment_picker" />
 
     <fragment
+        android:id="@+id/appPickerFragment"
+        android:name="app.olauncher.ui.AppPickerFragment"
+        android:label="AppPickerFragment"
+        tools:layout="@layout/fragment_picker" />
+
+    <fragment
         android:id="@+id/fontPickerFragment"
         android:name="app.olauncher.ui.FontPickerFragment"
         android:label="FontPickerFragment"
@@ -102,6 +108,13 @@
         <action
             android:id="@+id/action_settingsFragment_to_fontPickerFragment"
             app:destination="@id/fontPickerFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+        <action
+            android:id="@+id/action_settingsFragment_to_appPickerFragment"
+            app:destination="@id/appPickerFragment"
             app:enterAnim="@anim/fade_enter"
             app:exitAnim="@anim/fade_exit"
             app:popEnterAnim="@anim/fade_enter"

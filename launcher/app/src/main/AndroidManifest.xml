@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!--Used only to show upcoming events on the home screen-->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!--Used only to find people in the app list search-->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!--Used only for opening alarm app-->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission
@@ -101,6 +103,17 @@
                 android:resource="@xml/accessibility_service_config" />
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+        </service>
+
+        <!-- Sees which apps have a notification waiting, once the user allows it in Android's settings -->
+        <service
+            android:name=".helper.NotificationDots"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 

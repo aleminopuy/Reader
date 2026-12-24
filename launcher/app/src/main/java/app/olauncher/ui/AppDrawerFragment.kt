@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import android.Manifest
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
@@ -12,12 +13,14 @@ import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.Recycler
+import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppFolder
@@ -25,14 +28,20 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.QuickIcon
+import app.olauncher.data.appFolderKey
 import app.olauncher.data.folderOf
 import app.olauncher.data.renamed
 import app.olauncher.data.withAppIn
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.DialogRow
+import app.olauncher.helper.NotificationDots
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.arrangeIntoFolders
+import app.olauncher.helper.copyText
+import app.olauncher.helper.createContactDialog
 import app.olauncher.helper.createListDialog
+import app.olauncher.helper.searchBeyondApps
+import app.olauncher.helper.searchWeb
 import app.olauncher.helper.createNameDialog
 import app.olauncher.helper.deletePinnedShortcut
 import app.olauncher.helper.folderKey
@@ -64,6 +73,12 @@ class AppDrawerFragment : BaseFragment() {
     private var currentPrivateSpaceAvailable: Boolean = false
     private val expandedFolderIds = mutableSetOf<String>()
     private var dialog: OlDialog? = null
+
+    private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Asked once. After a no, it's in settings
+        if (!granted) prefs.searchContacts = false
+        adapter.filter.filter(binding.search.query)
+    }
 
     private val viewModel: MainViewModel by activityViewModels()
     private var _binding: FragmentAppDrawerBinding? = null
@@ -170,6 +185,7 @@ class AppDrawerFragment : BaseFragment() {
                     updateCombinedAppList()
                     return@AppDrawerAdapter
                 }
+                if (appModel is AppModel.SearchResult) return@AppDrawerAdapter openSearchResult(appModel)
                 viewModel.selectedApp(appModel, flag)
                 if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
                     findNavController().popBackStack(R.id.mainFragment, false)
@@ -186,7 +202,7 @@ class AppDrawerFragment : BaseFragment() {
             },
             appDeleteListener = { appModel ->
                 when (appModel) {
-                    is AppModel.PrivateSpaceHeader -> {}
+                    is AppModel.PrivateSpaceHeader, is AppModel.SearchResult -> {}
                     is AppModel.Folder -> prefs.folders = prefs.folders.filter { it.id != appModel.id }
                     is AppModel.PinnedShortcut ->
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
@@ -260,7 +276,11 @@ class AppDrawerFragment : BaseFragment() {
             privateSpaceSettingsListener = {
                 viewModel.openPrivateSpaceSettings()
                 findNavController().popBackStack(R.id.mainFragment, false)
-            }
+            },
+            hasDot = if (flag == Constants.FLAG_LAUNCH_APP) dotFinder() else { _ -> false },
+            searchMore = if (flag == Constants.FLAG_LAUNCH_APP) requireContext().applicationContext.let { app ->
+                { query -> app.searchBeyondApps(query, prefs) }
+            } else { _ -> emptyList() },
         )
 
         linearLayoutManager = object : LinearLayoutManager(requireContext()) {
@@ -286,6 +306,33 @@ class AppDrawerFragment : BaseFragment() {
         else if (requireContext().isSystemAnimationsDisabled().not())
             binding.recyclerView.layoutAnimation =
                 AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
+    }
+
+    private fun dotFinder(): (AppModel) -> Boolean {
+        val marked = NotificationDots.marked(prefs)
+        if (marked.isEmpty()) return { false }
+        val folders = prefs.folders.filter { folder -> folder.apps.any { it in marked } }.map { it.id }
+        return { app ->
+            if (app is AppModel.Folder) app.id in folders
+            else appFolderKey(app.appPackage, app.user.toString()) in marked
+        }
+    }
+
+    private fun openSearchResult(result: AppModel.SearchResult) {
+        binding.search.hideKeyboard()
+        when (result.kind) {
+            AppModel.SearchResult.Kind.SUM -> requireContext().copyText(result.value)
+            AppModel.SearchResult.Kind.CONTACT -> showDialog(requireContext().createContactDialog(result) { closeDrawer() })
+            AppModel.SearchResult.Kind.WEB -> {
+                requireContext().searchWeb(result.value)
+                closeDrawer()
+            }
+
+            AppModel.SearchResult.Kind.ASK_FOR_CONTACTS -> {
+                (requireActivity() as MainActivity).comingBack = true
+                contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+            }
+        }
     }
 
     private fun initObservers() {

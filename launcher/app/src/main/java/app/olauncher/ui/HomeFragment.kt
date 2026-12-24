@@ -68,7 +68,14 @@ import app.olauncher.helper.openCalendarEvent
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.drawable
+import app.olauncher.data.appFolderKey
+import app.olauncher.helper.NotificationDots
+import app.olauncher.helper.QuickNote
+import app.olauncher.helper.startOrToast
+import app.olauncher.helper.withDot
 import app.olauncher.helper.openQuickIconDefault
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
@@ -89,6 +96,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private var dialog: OlDialog? = null
     private var minuteReceiver: BroadcastReceiver? = null
     private var couldAskForCalendar = false
+    private var shownDots = emptySet<String>()
+    private val quickNote by lazy { QuickNote(requireContext(), ::showDialog) }
 
     private val calendarPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -269,6 +278,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
             it?.let { binding.tvScreenTime.text = it }
         }
+        NotificationDots.waiting.observe(viewLifecycleOwner) {
+            val marked = NotificationDots.marked(prefs)
+            if (marked != shownDots) populateHomeScreen(false)
+        }
         viewModel.homeEvents.observe(viewLifecycleOwner) {
             populateEvents(it)
         }
@@ -396,6 +409,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun populateHomeScreen(appCountUpdated: Boolean) {
         if (appCountUpdated) hideHomeApps()
+        shownDots = NotificationDots.marked(prefs)
         populateDateTime()
         viewModel.loadHomeEvents()
         populateQuickIcons()
@@ -473,7 +487,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         if (AppFolder.isSlotKey(packageName)) {
             // Read the name from the folder, so renaming it there shows up here
             val folder = prefs.folders.find { it.slotKey == packageName }
-            textView.text = folder?.name.orEmpty()
+            textView.showName(folder?.name.orEmpty(), folder?.apps.orEmpty().any { it in shownDots })
             return folder != null
         }
 
@@ -494,7 +508,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 val shortcuts = launcherApps.getShortcuts(query, userHandle)
                 // Check if our shortcut still exists
                 if (shortcuts?.any { it.id == shortcutId } == true) {
-                    textView.text = appName
+                    textView.showName(appName, appFolderKey(packageName, userString) in shownDots)
                     return true
                 }
                 textView.text = ""
@@ -508,11 +522,16 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         // Regular app check
         if (isPackageInstalled(requireContext(), packageName, userString)) {
-            textView.text = appName
+            textView.showName(appName, appFolderKey(packageName, userString) in shownDots)
             return true
         }
         textView.text = ""
         return false
+    }
+
+    private fun TextView.showName(name: String, waiting: Boolean) {
+        text = if (waiting) withDot(name) else name
+        contentDescription = if (waiting) getString(R.string.notification_waiting, name) else null
     }
 
     private fun hideHomeApps() {
@@ -610,7 +629,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 .filter { it.folderKey in folder.apps && it.folderKey !in hidden }
             showDialog(
                 requireContext().createListDialog(folder.name, apps.map { app ->
-                    DialogRow(app.appLabel) {
+                    DialogRow(if (app.folderKey in shownDots) withDot(app.appLabel) else app.appLabel) {
                         viewModel.selectedApp(app, Constants.FLAG_LAUNCH_APP)
                         true
                     }
@@ -639,6 +658,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         events.forEach { event ->
             val row = addEventRow(requireContext().eventTitle(event, now), requireContext().eventDetails(event, now))
             row.root.setOnClickListener { requireContext().openCalendarEvent(event) }
+            row.join.isVisible = event.canJoin(now)
+            row.join.setOnClickListener {
+                requireContext().startOrToast(Intent(Intent.ACTION_VIEW, Uri.parse(event.link)))
+            }
             row.root.setOnLongClickListener {
                 showCalendarPicker()
                 true
@@ -655,6 +678,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
 
     private fun alignEvent(row: ItemHomeEventBinding, horizontalGravity: Int) {
+        // Next to the names either way round
+        row.root.layoutDirection =
+            if (horizontalGravity == Gravity.END) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_INHERIT
         row.eventTitle.gravity = horizontalGravity
         row.eventDetails.gravity = horizontalGravity
     }
@@ -682,7 +708,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             val quickIcon = prefs.getQuickIcon(slot)
             val view = ItemQuickIconBinding.inflate(layoutInflater, layout, true).root
             view.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, quickIcon.drawable(requireContext()), null)
-            view.contentDescription = quickIcon.appName.ifEmpty { getString(quickIcon.type.label) }
+            val name = quickIcon.appName.ifEmpty { getString(quickIcon.type.label) }
+            val waiting = quickIcon.hasApp && appFolderKey(quickIcon.appPackage, quickIcon.appUser) in shownDots
+            view.text = if (waiting) "•" else ""
+            view.contentDescription = if (waiting) getString(R.string.notification_waiting, name) else name
             view.setOnTouchListener(
                 getViewSwipeTouchListener(
                     requireContext(),
@@ -726,8 +755,28 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             )
 
             quickIcon.type == QuickIconType.APPS -> showAppList(Constants.FLAG_LAUNCH_APP)
-            else -> requireContext().openQuickIconDefault(quickIcon.type)
+            quickIcon.type == QuickIconType.NOTES -> quickNote.open()
+            else -> requireContext().openQuickIconDefault(quickIcon.type, ::openDefaultApp)
         }
+    }
+
+    private fun openDefaultApp(intent: Intent) {
+        val packages = requireContext().packageManager
+        val app = packages.resolveActivity(intent, 0)?.activityInfo
+        val open = {
+            try {
+                startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+                requireContext().showToast(R.string.long_press_to_choose_app)
+            } catch (_: SecurityException) {
+                requireContext().showToast(R.string.unable_to_open_app)
+            }
+        }
+        if (app == null) return open()
+        viewModel.afterPause(
+            AppModel.App(app.applicationInfo.loadLabel(packages).toString(), null, app.packageName, app.name, false, android.os.Process.myUserHandle()),
+            open
+        )
     }
 
     private fun showQuickIconMenu(slot: Int) {
@@ -780,6 +829,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun openSwipeLeftApp() {
+        if (prefs.noteGesture == Constants.NoteGesture.SWIPE_LEFT) return quickNote.open()
         if (!prefs.swipeLeftEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeLeft,
@@ -931,6 +981,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onDoubleClick() {
                 super.onDoubleClick()
+                if (prefs.noteGesture == Constants.NoteGesture.DOUBLE_TAP) return quickNote.open()
                 if (!prefs.lockModeOn) return
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
                     binding.lock.performClick()

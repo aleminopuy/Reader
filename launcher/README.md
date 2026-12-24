@@ -4,11 +4,16 @@ A minimal, text-only Android launcher: the time, what's next on your calendar, y
 
 It's a personal fork of [Olauncher](https://github.com/tanujnotes/Olauncher) v6.11.5 by tanujnotes and keeps Olauncher's features (gestures, hidden apps, renaming, private space, double tap to lock). Added here:
 
-- **Calendar.** What's on now, next and tomorrow, with times, a countdown and the location. Tap an event to open it, or long press to choose which calendars count. Declined and cancelled events are left out.
+- **Calendar.** What's on now, next and tomorrow, with times, a countdown and the location. Tap an event to open it, or long press to choose which calendars count. Declined and cancelled events are left out. A **Join** button shows next to a video call from ten minutes before it starts.
 - **Folders.** Long press an app in the app list → **Folder**. Folders sit in the list among the apps and open in place. Long press a home screen slot to put a folder there. Search always finds every app, in a folder or not.
 - **Quick launch icons.** One next to each app. Long press to pick the app, remove it, or change the icon to any of the 2,200 in the library. Settings has the number to show (0–8).
 - **Widgets.** Swipe right for a scrolling page of them. Long press one to change its height or width, move it or remove it. Switch the page off in settings to open an app with that swipe instead.
 - **Fonts.** Settings → *Font* lists Google Fonts, each name in its own font. The one you pick is downloaded once and kept on the phone.
+- **Pause before opening.** Chosen apps wait five seconds and say how long you've used them today (needs screen time access).
+- **Notification dots.** A dot after the names of chosen apps when something is waiting. Needs notification access; only which app a notification is from is looked at, never what it says.
+- **Search.** The app list also does sums (`15% of 80`), finds contacts to call or text, and offers a web search.
+- **Quick note.** Double tap or swipe left (Settings → *Gestures*), or use the notes icon, to write something down and send it to an app you choose. Unsent text is kept.
+- **Backup.** Settings → *Backup* saves the setup to a file and restores it. Widgets, calendar choices and permissions aren't included. On a new phone, install your apps first.
 - Poppins to start with, a solid black background (can be switched off for a wallpaper), and no rating, sharing or upgrade prompts.
 
 It installs next to the original Olauncher and needs Android 8 or newer.
@@ -20,6 +25,7 @@ It installs next to the original Olauncher and needs Android 8 or newer.
 | Swipe up | See all apps, and search |
 | Swipe down | Open notifications |
 | Swipe right | See your widgets (swipe left to go back) |
+| Double tap an empty area | Write a quick note (or lock the phone) |
 | Swipe left | Open an app you choose (camera at first) |
 | Long press an empty area | Open settings |
 | Long press an app, icon, event or widget | Change it |

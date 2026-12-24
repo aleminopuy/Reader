@@ -22,6 +22,8 @@ import app.olauncher.data.CalendarEvent
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.QuickIcon
+import app.olauncher.data.appFolderKey
+import app.olauncher.helper.PausedLaunch
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
 import app.olauncher.helper.formattedTimeSpent
@@ -75,16 +77,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Home button for recents feature disabled
     // val showRecentApps = SingleLiveEvent<Unit?>()
 
+    val pausedLaunch = SingleLiveEvent<PausedLaunch>()
+
     fun selectedApp(appModel: AppModel, flag: Int) {
-        if (appModel is AppModel.PrivateSpaceHeader) return
+        if (appModel is AppModel.PrivateSpaceHeader || appModel is AppModel.SearchResult) return
         val quickIconSlot = flag - Constants.FLAG_SET_QUICK_ICON_1 + 1
         if (quickIconSlot in 1..QuickIcon.MAX_SLOTS) return saveQuickIcon(appModel, quickIconSlot)
         when (flag) {
             Constants.FLAG_LAUNCH_APP -> {
                 when (appModel) {
-                    is AppModel.PinnedShortcut -> launchShortcut(appModel)
+                    is AppModel.PinnedShortcut -> afterPause(appModel) { launchShortcut(appModel) }
                     is AppModel.App ->
-                        launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                        afterPause(appModel) { launchApp(appModel.appPackage, appModel.activityClassName, appModel.user) }
 
                     else -> {}
                 }
@@ -92,7 +96,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             Constants.FLAG_HIDDEN_APPS -> {
                 if (appModel is AppModel.App) {
-                    launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                    afterPause(appModel) { launchApp(appModel.appPackage, appModel.activityClassName, appModel.user) }
                 }
             }
 
@@ -111,6 +115,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Constants.FLAG_SET_CALENDAR_APP -> saveCalendarApp(appModel)
             Constants.FLAG_SET_SCREEN_TIME_APP -> saveScreenTimeApp(appModel)
         }
+    }
+
+    /** Runs [launch], which opens the app, right away or once the user has had a moment to think about it. */
+    fun afterPause(app: AppModel, launch: () -> Unit) {
+        if (appFolderKey(app.appPackage, app.user.toString()) in prefs.pausedApps)
+            pausedLaunch.value = PausedLaunch(app.appLabel, app.appPackage, app.user.toString(), launch)
+        else launch()
     }
 
     private fun launchShortcut(appModel: AppModel.PinnedShortcut) {
@@ -134,7 +145,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveHomeApp(appModel: AppModel, position: Int) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.SearchResult -> return
             is AppModel.Folder -> prefs.setHomeFolder(position, appModel)
             is AppModel.App -> {
                 when (position) {
@@ -293,7 +304,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.Folder -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.Folder, is AppModel.SearchResult -> return
             is AppModel.App -> {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel

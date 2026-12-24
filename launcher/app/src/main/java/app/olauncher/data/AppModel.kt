@@ -56,6 +56,20 @@ sealed class AppModel : Comparable<AppModel> {
         override val isNew: Boolean = false
     }
 
+    /** Something other than an app that a search found. [value] is what the [kind] needs to act on it. */
+    data class SearchResult(
+        val kind: Kind,
+        override val appLabel: String,
+        val value: String,
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        enum class Kind { SUM, CONTACT, ASK_FOR_CONTACTS, WEB }
+
+        override val key: CollationKey? = null
+        override val appPackage: String = ""
+        override val isNew: Boolean = false
+    }
+
     override fun compareTo(other: AppModel): Int = when {
         key != null && other.key != null -> key!!.compareTo(other.key)
         else -> appLabel.compareTo(other.appLabel, true)

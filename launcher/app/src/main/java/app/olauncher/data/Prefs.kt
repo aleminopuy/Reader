@@ -49,6 +49,12 @@ class Prefs(context: Context) {
     private val HIDDEN_CALENDARS = "HIDDEN_CALENDARS"
     private val QUICK_ICONS_NUM = "QUICK_ICONS_NUM"
     private val QUICK_ICON_ = "QUICK_ICON_"
+    private val PAUSED_APPS = "PAUSED_APPS"
+    private val DOT_APPS = "DOT_APPS"
+    private val SEARCH_CONTACTS = "SEARCH_CONTACTS"
+    private val NOTE_GESTURE = "NOTE_GESTURE"
+    private val NOTE_APP = "NOTE_APP"
+    private val NOTE_DRAFT = "NOTE_DRAFT"
 
     private val APP_NAME_1 = "APP_NAME_1"
     private val APP_NAME_2 = "APP_NAME_2"
@@ -287,6 +293,68 @@ class Prefs(context: Context) {
         prefs.edit { remove(QUICK_ICON_ + last) }
         quickIconsNum = last - 1
     }
+
+    /** [appFolderKey]s of apps that ask for a moment before they open. */
+    var pausedApps: Set<String>
+        get() = prefs.getStringSet(PAUSED_APPS, emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit { putStringSet(PAUSED_APPS, value) }
+
+    /** [appFolderKey]s of apps whose name gets a dot when a notification is waiting. */
+    var dotApps: Set<String>
+        get() = prefs.getStringSet(DOT_APPS, emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit { putStringSet(DOT_APPS, value) }
+
+    var searchContacts: Boolean
+        get() = prefs.getBoolean(SEARCH_CONTACTS, true)
+        set(value) = prefs.edit { putBoolean(SEARCH_CONTACTS, value) }
+
+    /** One of [Constants.NoteGesture]. Until the user picks one, a double tap that doesn't lock the phone is free for it. */
+    var noteGesture: Int
+        get() = prefs.getInt(NOTE_GESTURE, if (lockModeOn) Constants.NoteGesture.OFF else Constants.NoteGesture.DOUBLE_TAP)
+        set(value) = prefs.edit { putInt(NOTE_GESTURE, value) }
+
+    /** The screen that takes notes, as a flattened component name. */
+    var noteApp: String
+        get() = prefs.getString(NOTE_APP, "").toString()
+        set(value) = prefs.edit { putString(NOTE_APP, value) }
+
+    var noteDraft: String
+        get() = prefs.getString(NOTE_DRAFT, "").toString()
+        set(value) = prefs.edit { putString(NOTE_DRAFT, value) }
+
+    /** Things that only mean something on this phone or right now: widget and calendar numbers, permissions, timers. */
+    private val notInBackup = setOf(
+        WIDGETS, PENDING_WIDGET_ID, HIDDEN_CALENDARS, LOCK_MODE, DAILY_WALLPAPER, DAILY_WALLPAPER_URL,
+        SCREEN_TIME_LAST_UPDATED, LAUNCHER_RESTART_TIMESTAMP, SHOWN_ON_DAY_OF_YEAR, NOTE_DRAFT
+    )
+
+    fun backup(): String = encodeBackup(
+        prefs.all.filterKeys { it !in notInBackup }.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
+    )
+
+    /** Replaces the settings with those in [backup]. False, changing nothing, when it isn't a backup. */
+    fun restore(backup: String): Boolean {
+        val settings = decodeBackup(backup)?.filterKeys { it !in notInBackup } ?: return false
+        val current = prefs.all
+        // A setting of the wrong type would crash the launcher every time it starts
+        if (settings.any { (key, value) -> current[key]?.let { typeOf(it) != typeOf(value) } == true }) return false
+        prefs.edit(commit = true) {
+            (current.keys - notInBackup).forEach(::remove)
+            settings.forEach { (key, value) ->
+                when (value) {
+                    is String -> putString(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is Set<*> -> putStringSet(key, value.map { it.toString() }.toSet())
+                }
+            }
+        }
+        return true
+    }
+
+    private fun typeOf(value: Any) = if (value is Set<*>) Set::class else value::class
 
     var aboutClicked: Boolean
         get() = prefs.getBoolean(ABOUT_CLICKED, false)

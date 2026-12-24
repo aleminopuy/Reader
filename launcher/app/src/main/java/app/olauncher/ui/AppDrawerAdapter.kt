@@ -26,6 +26,7 @@ import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isPrivateSpaceProfile
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.showKeyboard
+import app.olauncher.helper.withDot
 
 class AppDrawerAdapter(
     private var flag: Int,
@@ -38,11 +39,16 @@ class AppDrawerAdapter(
     private val appFolderListener: (AppModel) -> Unit,
     private val privateSpaceToggleListener: () -> Unit = {},
     private val privateSpaceSettingsListener: () -> Unit = {},
+    private val hasDot: (AppModel) -> Boolean = { false },
+    /** What a search finds besides apps. Called off the main thread. */
+    private val searchMore: (String) -> List<AppModel.SearchResult> = { emptyList() },
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
         const val VIEW_TYPE_APP = 0
         const val VIEW_TYPE_PRIVATE_HEADER = 1
+
+        private val offers = setOf(AppModel.SearchResult.Kind.WEB, AppModel.SearchResult.Kind.ASK_FOR_CONTACTS)
 
         val DIFF_CALLBACK = object : DiffUtil.ItemCallback<AppModel>() {
             override fun areItemsTheSame(oldItem: AppModel, newItem: AppModel): Boolean = when {
@@ -53,6 +59,8 @@ class AppDrawerAdapter(
                     oldItem.identity == newItem.identity
 
                 oldItem is AppModel.Folder && newItem is AppModel.Folder -> oldItem.id == newItem.id
+
+                oldItem is AppModel.SearchResult && newItem is AppModel.SearchResult -> oldItem == newItem
 
                 oldItem is AppModel.PrivateSpaceHeader && newItem is AppModel.PrivateSpaceHeader -> true
 
@@ -122,6 +130,7 @@ class AppDrawerAdapter(
                     appLabelGravity,
                     myUserHandle,
                     appModel,
+                    hasDot(appModel),
                     appClickListener,
                     appDeleteListener,
                     appInfoListener,
@@ -144,9 +153,14 @@ class AppDrawerAdapter(
                 autoLaunch = allowAutoLaunch && (charSearch?.startsWith(" ")?.not() ?: true)
 
                 val appFilteredList = (if (charSearch.isNullOrBlank()) appsList
-                else searchList.filter { app ->
-                    app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
-                } as MutableList<AppModel>)
+                else {
+                    val apps = searchList.filter { app ->
+                        app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
+                    }
+                    val more = if (isBangSearch) emptyList() else searchMore(charSearch.toString())
+                    val (sums, others) = more.partition { it.kind == AppModel.SearchResult.Kind.SUM }
+                    (sums + apps + others).toMutableList()
+                })
 
                 val filterResults = FilterResults()
                 filterResults.values = appFilteredList
@@ -171,18 +185,20 @@ class AppDrawerAdapter(
         if (query == autoLaunchedQuery) return
         autoLaunchedQuery = null
         try {
-            if (itemCount == 1
+            // The offers to search the web and contacts are always there, so they don't count.
+            // A sum or a person might be what the user is after, so those stop an app from opening by itself.
+            val found = appFilteredList.filterNot { it is AppModel.SearchResult && it.kind in offers }
+            if (found.size == 1
                 && autoLaunch
                 && isBangSearch.not()
                 && flag == Constants.FLAG_LAUNCH_APP
-                && appFilteredList.isNotEmpty()
-                && appFilteredList[0] !is AppModel.PrivateSpaceHeader
-                && appFilteredList[0] !is AppModel.Folder
+                && found[0] !is AppModel.PrivateSpaceHeader
+                && found[0] !is AppModel.Folder
                 // Skip the empty bottom-padding item, left alone when the app list is empty
-                && appFilteredList[0].appPackage.isNotEmpty()
+                && found[0].appPackage.isNotEmpty()
             ) {
                 autoLaunchedQuery = query
-                appClickListener(appFilteredList[0])
+                appClickListener(found[0])
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -209,6 +225,7 @@ class AppDrawerAdapter(
 
     fun launchFirstInList() {
         val first = appFilteredList.firstOrNull { it !is AppModel.PrivateSpaceHeader && it !is AppModel.Folder && it.appPackage.isNotEmpty() }
+            ?: appFilteredList.firstOrNull { it is AppModel.SearchResult && it.kind != AppModel.SearchResult.Kind.ASK_FOR_CONTACTS }
         if (first != null) appClickListener(first)
     }
 
@@ -235,6 +252,7 @@ class AppDrawerAdapter(
             appLabelGravity: Int,
             myUserHandle: UserHandle,
             appModel: AppModel,
+            dot: Boolean,
             clickListener: (AppModel) -> Unit,
             appDeleteListener: (AppModel) -> Unit,
             appInfoListener: (AppModel) -> Unit,
@@ -249,14 +267,22 @@ class AppDrawerAdapter(
 
             // Show indicators in title based on app type and state
             appTitle.text = buildString {
-                append(appModel.appLabel)
+                append(if (dot) withDot(appModel.appLabel) else appModel.appLabel)
                 if (appModel.isNew) append(" ✦")
             }
+            appTitle.contentDescription =
+                if (dot) root.context.getString(R.string.notification_waiting, appModel.appLabel) else null
             appTitle.gravity = appLabelGravity
             appTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 0,
                 0,
                 when {
+                    appModel is AppModel.SearchResult -> when (appModel.kind) {
+                        AppModel.SearchResult.Kind.SUM -> R.drawable.ic_copy
+                        AppModel.SearchResult.Kind.WEB -> R.drawable.ic_quick_search
+                        else -> R.drawable.ic_contact
+                    }
+
                     folder == null -> 0
                     folder.expanded -> R.drawable.ic_chevron_up
                     else -> R.drawable.ic_chevron_down

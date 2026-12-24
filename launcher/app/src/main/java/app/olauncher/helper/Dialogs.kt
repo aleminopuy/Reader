@@ -83,6 +83,7 @@ fun Context.createDialog(
     @StringRes message: Int = 0,
     titleText: String? = null,
     @StringRes neutral: Int = 0,
+    neutralText: String? = null,
     onNeutral: () -> Unit = {},
     onAction: () -> Unit = {},
     content: ((ViewGroup) -> View)? = null,
@@ -98,7 +99,7 @@ fun Context.createDialog(
         binding.tvMessage.isVisible = true
     }
     if (neutral != 0) {
-        binding.tvNeutral.setText(neutral)
+        binding.tvNeutral.text = neutralText ?: getString(neutral)
         binding.tvNeutral.isVisible = true
     }
     content?.let {

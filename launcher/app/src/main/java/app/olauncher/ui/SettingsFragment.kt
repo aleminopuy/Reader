@@ -50,6 +50,15 @@ import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.setPlainWallpaper
+import android.content.ActivityNotFoundException
+import app.olauncher.helper.DialogRow
+import app.olauncher.helper.NotificationDots
+import app.olauncher.helper.createListDialog
+import app.olauncher.helper.hasContactsPermission
+import app.olauncher.helper.restoreBackup
+import app.olauncher.helper.startOrToast
+import app.olauncher.helper.writeBackup
+import java.time.LocalDate
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
@@ -68,6 +77,25 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private val binding get() = _binding!!
     private var dialog: OlDialog? = null
     private val calendarPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        prefs.searchContacts = granted
+        populateApps()
+    }
+    private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
+        if (file != null) lifecycleScope.launch {
+            val saved = writeBackup(requireContext().applicationContext, file)
+            context?.showToast(if (saved) R.string.backup_saved else R.string.backup_not_saved)
+        }
+    }
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) lifecycleScope.launch {
+            val activity = requireActivity()
+            if (restoreBackup(activity.applicationContext, file)) {
+                activity.showToast(R.string.backup_restored)
+                activity.recreate()
+            } else activity.showToast(R.string.not_a_backup)
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -103,6 +131,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             if (it == "") "Poppins" else if (it == AppFont.SYSTEM) getString(R.string.system_font) else it
         }
         populateWidgetsPage()
+        populateApps()
         populateAlignment()
         populateStatusBar()
         populateDateTime()
@@ -142,6 +171,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 populateWidgetsPage()
             }
 
+            R.id.quickNote -> showQuickNoteDialog()
+            R.id.pausedApps -> pickApps(AppPickerFragment.Purpose.PAUSE)
+            R.id.dotApps -> if (NotificationDots.hasAccess(requireContext())) pickApps(AppPickerFragment.Purpose.DOTS) else askForNotifications()
+            R.id.searchContacts -> toggleSearchContacts()
+            R.id.backUp -> openFilePicker { saveBackup.launch("inkling-${LocalDate.now()}.json") }
+            R.id.restore -> confirmRestore()
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
 
@@ -204,6 +239,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.boldFont.setOnClickListener(this)
         binding.fontName.setOnClickListener(this)
         binding.widgetsPage.setOnClickListener(this)
+        binding.quickNote.setOnClickListener(this)
+        binding.pausedApps.setOnClickListener(this)
+        binding.dotApps.setOnClickListener(this)
+        binding.searchContacts.setOnClickListener(this)
+        binding.backUp.setOnClickListener(this)
+        binding.restore.setOnClickListener(this)
 
         binding.github.setOnClickListener(this)
 
@@ -287,6 +328,95 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         if (requireContext().hasCalendarPermission()) return false
         calendarPermission.launch(Manifest.permission.READ_CALENDAR)
         return true
+    }
+
+    private fun populateApps() {
+        fun count(apps: Set<String>) = if (apps.isEmpty()) getString(R.string.off) else apps.size.toString()
+        binding.quickNote.setText(
+            when (prefs.noteGesture) {
+                Constants.NoteGesture.DOUBLE_TAP -> R.string.double_tap
+                Constants.NoteGesture.SWIPE_LEFT -> R.string.swipe_left
+                else -> R.string.off
+            }
+        )
+        binding.pausedApps.text = count(prefs.pausedApps)
+        binding.dotApps.text =
+            if (NotificationDots.hasAccess(requireContext())) count(prefs.dotApps) else getString(R.string.off)
+        binding.searchContacts.setText(
+            if (prefs.searchContacts && requireContext().hasContactsPermission()) R.string.on else R.string.off
+        )
+        binding.backUp.setText(R.string.save_file)
+        binding.restore.setText(R.string.choose_file)
+    }
+
+    private fun showQuickNoteDialog() {
+        fun row(label: Int, gesture: Int) = DialogRow(getString(label), checked = { prefs.noteGesture == gesture }) {
+            prefs.noteGesture = gesture
+            populateApps()
+            true
+        }
+        showDialog(
+            requireContext().createListDialog(
+                getString(R.string.quick_note),
+                listOf(
+                    row(if (prefs.lockModeOn) R.string.double_tap_not_lock else R.string.double_tap, Constants.NoteGesture.DOUBLE_TAP),
+                    row(R.string.swipe_left, Constants.NoteGesture.SWIPE_LEFT),
+                    row(R.string.off, Constants.NoteGesture.OFF),
+                )
+            )
+        )
+    }
+
+    private fun pickApps(purpose: AppPickerFragment.Purpose) =
+        findNavController().navigate(R.id.action_settingsFragment_to_appPickerFragment, AppPickerFragment.arguments(purpose))
+
+    private fun askForNotifications() = showDialog(
+        requireContext().createDialog(
+            title = R.string.notification_dots,
+            action = R.string.permission,
+            message = R.string.notification_access_message,
+            neutral = R.string.app_info,
+            onNeutral = {
+                (requireActivity() as MainActivity).comingBack = true
+                openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
+            },
+            onAction = {
+                (requireActivity() as MainActivity).comingBack = true
+                requireContext().startOrToast(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            },
+        )
+    )
+
+    private fun toggleSearchContacts() {
+        if (prefs.searchContacts && requireContext().hasContactsPermission()) {
+            prefs.searchContacts = false
+            return populateApps()
+        }
+        (requireActivity() as MainActivity).comingBack = true
+        contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+    }
+
+    private fun confirmRestore() = showDialog(
+        requireContext().createDialog(
+            title = R.string.restore,
+            action = R.string.choose_file,
+            message = R.string.restore_message,
+            onAction = { openFilePicker { openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) } },
+        )
+    )
+
+    private fun openFilePicker(open: () -> Unit) {
+        (requireActivity() as MainActivity).comingBack = true
+        try {
+            open()
+        } catch (_: ActivityNotFoundException) {
+            requireContext().showToast(R.string.unable_to_open_app)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        populateApps()
     }
 
     private fun toggleSolidBackground() {
@@ -472,6 +602,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 return
             }
             prefs.lockModeOn = !prefs.lockModeOn
+            freeDoubleTapForLock()
         } else {
             val isAdmin: Boolean = deviceManager.isAdminActive(componentName)
             if (isAdmin) {
@@ -488,6 +619,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
         }
         populateLockSettings()
+    }
+
+    /** Turning the lock on is a choice for what a double tap does. */
+    private fun freeDoubleTapForLock() {
+        if (prefs.lockModeOn && prefs.noteGesture == Constants.NoteGesture.DOUBLE_TAP) prefs.noteGesture = Constants.NoteGesture.OFF
+        populateApps()
     }
 
     private fun removeActiveAdmin(toastMessage: String? = null) {
