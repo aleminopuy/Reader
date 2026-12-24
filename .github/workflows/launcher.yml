@@ -36,6 +36,12 @@ jobs:
             export LAUNCHER_KEYSTORE="$RUNNER_TEMP/launcher.jks"
           fi
           ./gradlew assembleRelease
+      # Shown on the run's page: updates only install over an app signed with the same key
+      - name: Report the signing key
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          signer=$("$tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "SHA-256")
+          echo "::notice title=Signed with::$signer"
       - uses: actions/upload-artifact@v4
         with:
           name: inkling
