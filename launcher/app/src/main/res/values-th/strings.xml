@@ -68,7 +68,6 @@
         \n\nนี่ยังเป็นวิธีที่ดีที่สุดในการสนับสนุนนักพัฒนา Olauncher ด้วย ลองดูสิ!</string>
     <string name="wallpaper_message">Olauncher มอบวอลเปเปอร์ใหม่ที่สวยงามให้ทุกวัน ให้หน้าจอหลักของคุณมีลุคใหม่ทุกวันโดยไม่เสียค่าใช้จ่าย!
         \n\nอยากลองไหม</string>
-    <string name="accessibility_service_description">จำเป็นต้องมีสิทธิ์การเข้าถึงเพื่อเปิดใช้งานท่าทาง - แตะสองครั้งเพื่อล็อก ข้อมูลใดๆ ที่ Olauncher ได้รับผ่านบริการนี้จะไม่ออกจากอุปกรณ์ของคุณ</string>
     <string name="support_olauncher_for_free">สนับสนุน Olauncher ได้ฟรีโดยใช้ลิงก์พันธมิตร Amazon ของเรา</string>
     <string name="support_olauncher_message">ทุกครั้งที่คุณซื้อสินค้าผ่านลิงก์ของเรา เราจะได้รับค่าคอมมิชชันเล็กน้อย โปรดบันทึกลิงก์นี้ไว้และใช้เมื่อคุณซื้อของออนไลน์\nขอบคุณ!</string>
     <string name="open">เปิดลิงก์</string>
@@ -86,7 +85,6 @@
     <string name="tip_start_typing_for_rename">เคล็ดลับ: เริ่มพิมพ์เพื่อดูตัวเลือกเปลี่ยนชื่อแอป</string>
     <string name="hidden_apps_message">หมายเหตุ: แตะที่ \'Olauncher\' ที่ด้านบนของหน้าการตั้งค่านี้เพื่อค้นหาแอปที่ซ่อนอยู่\n\nดูรายละเอียดเพิ่มเติมได้ที่หน้าเกี่ยวกับเรา</string>
     <string name="accessibility_permission">สิทธิ์การช่วยการเข้าถึง</string>
-    <string name="accessibility_disclosure">Olauncher ใช้ Accessibility Service API สำหรับฟีเจอร์เดียวเท่านั้น คือ แตะสองครั้งเพื่อล็อก ซึ่งช่วยให้ Olauncher ล็อกหน้าจอได้เมื่อคุณแตะสองครั้งบนหน้าจอหลัก\n\nบริการนี้เห็นเฉพาะการแตะภายใน Olauncher และใช้เพื่อล็อกหน้าจอเท่านั้น โดยจะไม่ดูแอปอื่นหรือสิ่งที่คุณพิมพ์\n\nไม่มีการเก็บรวบรวม จัดเก็บ หรือแชร์ข้อมูลใดๆ และไม่มีข้อมูลใดออกจากอุปกรณ์ของคุณ\n\nแตะ ยอมรับ จากนั้นเปิด Olauncher ในการตั้งค่าการช่วยการเข้าถึงของอุปกรณ์</string>
     <string name="accept">ยอมรับ</string>
     <string name="permission">สิทธิ์การเข้าถึง</string>
     <string name="double_tap_lock">แตะสองครั้งเพื่อล็อก</string>

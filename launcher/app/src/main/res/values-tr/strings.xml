@@ -24,7 +24,6 @@
     <string name="hidden_apps">Gizli uygulamalar</string>
     <string name="hidden_apps_message">Not: Gizli uygulamalarınızı bulmak için bu ayarlar sayfasının üst kısmındaki \"Olauncher\" yazısına dokunun.\n\nDaha fazla ayrıntı \"Hakkında\" sayfamızda mevcuttur.</string>
     <string name="accessibility_permission">Erişilebilirlik izni</string>
-    <string name="accessibility_disclosure">Olauncher, Accessibility Service API\'yi yalnızca tek bir özellik için kullanır: “Kilitlemek için iki kez dokunun”. Bu özellik, ana ekrana iki kez dokunduğunuzda Olauncher\'ın ekranınızı kilitlemesini sağlar.\n\nHizmet yalnızca Olauncher içindeki dokunmaları görür ve bunları yalnızca ekranınızı kilitlemek için kullanır. Diğer uygulamalara veya yazdığınız hiçbir şeye bakmaz.\n\nHiçbir veri toplanmaz, saklanmaz veya paylaşılmaz. Hiçbir şey cihazınızdan çıkmaz.\n\nKabul et\'e dokunun, ardından cihazınızın Erişilebilirlik ayarlarından Olauncher\'ı açın.</string>
     <string name="accept">Kabul et</string>
     <string name="permission">İzin</string>
     <string name="double_tap_lock">Kilitlemek için iki kez dokunun</string>
@@ -98,7 +97,6 @@
         \n\nAyrıca Olauncher geliştiricilerini desteklemenin en iyi yoludur. Mutlaka inceleyin!</string>
     <string name="wallpaper_message">Olauncher, ana ekranınıza taze bir görünüm kazandırmak için her gün yeni duvar kağıtları sunuyor. Hem de ücretsiz!
         \n\nDenemek ister misiniz?</string>
-    <string name="accessibility_service_description">Kilitlemek için çift dokunma hareketini etkinleştirmek için erişilebilirlik izni gereklidir. Olauncher tarafından bu hizmet aracılığıyla elde edilen hiçbir veri cihazınızdan ayrılmaz.</string>
     <string name="support_olauncher_for_free">Amazon ortaklık bağlantımızı kullanarak Olauncher\'ı ücretsiz olarak destekleyin.</string>
     <string name="support_olauncher_message">Bağlantımızı kullanarak her bir şey satın aldığınızda, küçük bir komisyon alırız. Lütfen bağlantıyı kaydedin ve çevrimiçi alışveriş yaptığınızda kullanın. Teşekkür ederiz!</string>
     <string name="open">Linki aç</string>

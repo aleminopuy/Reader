@@ -36,6 +36,8 @@ import app.olauncher.databinding.DialogTextSizeBinding
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.AppFont
 import app.olauncher.helper.appUsagePermissionGranted
+import app.olauncher.helper.canSeeAppUse
+import app.olauncher.helper.createAccessDialog
 import app.olauncher.helper.createCalendarPicker
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.getCalendars
@@ -173,6 +175,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.quickNote -> showQuickNoteDialog()
             R.id.pausedApps -> pickApps(AppPickerFragment.Purpose.PAUSE)
+            R.id.appLimits -> if (canSeeUse(R.string.time_limits)) pickApps(AppPickerFragment.Purpose.LIMIT)
+            R.id.distractingTime -> toggleDistractingTime()
             R.id.dotApps -> if (NotificationDots.hasAccess(requireContext())) pickApps(AppPickerFragment.Purpose.DOTS) else askForNotifications()
             R.id.searchContacts -> toggleSearchContacts()
             R.id.backUp -> openFilePicker { saveBackup.launch("inkling-${LocalDate.now()}.json") }
@@ -241,6 +245,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.widgetsPage.setOnClickListener(this)
         binding.quickNote.setOnClickListener(this)
         binding.pausedApps.setOnClickListener(this)
+        binding.appLimits.setOnClickListener(this)
+        binding.distractingTime.setOnClickListener(this)
         binding.dotApps.setOnClickListener(this)
         binding.searchContacts.setOnClickListener(this)
         binding.backUp.setOnClickListener(this)
@@ -340,6 +346,12 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
         )
         binding.pausedApps.text = count(prefs.pausedApps)
+        val canSeeUse = requireContext().canSeeAppUse()
+        binding.appLimits.text = if (canSeeUse) count(prefs.appLimits.keys) else getString(R.string.off)
+        binding.distractingTime.setText(if (canSeeUse && prefs.showDistractingTime) R.string.on else R.string.off)
+        // Android 9 and older can't tell whether the access was given
+        binding.appLimitsLayout.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        binding.distractingTimeLayout.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         binding.dotApps.text =
             if (NotificationDots.hasAccess(requireContext())) count(prefs.dotApps) else getString(R.string.off)
         binding.searchContacts.setText(
@@ -371,21 +383,25 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         findNavController().navigate(R.id.action_settingsFragment_to_appPickerFragment, AppPickerFragment.arguments(purpose))
 
     private fun askForNotifications() = showDialog(
-        requireContext().createDialog(
-            title = R.string.notification_dots,
-            action = R.string.permission,
-            message = R.string.notification_access_message,
-            neutral = R.string.app_info,
-            onNeutral = {
-                (requireActivity() as MainActivity).comingBack = true
-                openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
-            },
-            onAction = {
-                (requireActivity() as MainActivity).comingBack = true
-                requireContext().startOrToast(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            },
+        requireActivity().createAccessDialog(
+            R.string.notification_dots, R.string.notification_access_message, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
         )
     )
+
+    /** False, after asking for it, without access to how long apps are used. */
+    private fun canSeeUse(title: Int): Boolean {
+        if (requireContext().canSeeAppUse()) return true
+        showDialog(requireActivity().createAccessDialog(title, R.string.app_use_access_message, Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        return false
+    }
+
+    private fun toggleDistractingTime() {
+        val shown = prefs.showDistractingTime && requireContext().canSeeAppUse()
+        prefs.showDistractingTime = !shown
+        populateApps()
+        if (!shown && canSeeUse(R.string.distracting_time) && prefs.distractingApps.isEmpty())
+            requireContext().showToast(R.string.no_distracting_apps, Toast.LENGTH_LONG)
+    }
 
     private fun toggleSearchContacts() {
         if (prefs.searchContacts && requireContext().hasContactsPermission()) {
@@ -508,7 +524,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 action = R.string.accept,
                 message = R.string.accessibility_disclosure,
                 neutral = R.string.not_now,
-                onAction = { openAccessibilityService() },
+                onAction = {
+                    prefs.lockWhenAllowed = true
+                    openAccessibilityService()
+                },
             ) { container ->
                 DialogNotWorkingBinding.inflate(layoutInflater, container, false).root.apply {
                     setOnClickListener { requireContext().openUrl(Constants.URL_DOUBLE_TAP) }

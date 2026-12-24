@@ -1,6 +1,9 @@
 package app.olauncher.helper
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.os.Process
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
@@ -15,6 +18,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
+import app.olauncher.MainActivity
 import app.olauncher.R
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogBaseBinding
@@ -82,6 +86,7 @@ fun Context.createDialog(
     @StringRes action: Int,
     @StringRes message: Int = 0,
     titleText: String? = null,
+    messageText: String? = null,
     @StringRes neutral: Int = 0,
     neutralText: String? = null,
     onNeutral: () -> Unit = {},
@@ -94,8 +99,8 @@ fun Context.createDialog(
     else binding.tvTitle.setText(title)
     if (action != 0) binding.tvAction.setText(action)
     binding.tvAction.isVisible = action != 0
-    if (message != 0) {
-        binding.tvMessage.setText(message)
+    if (message != 0 || messageText != null) {
+        binding.tvMessage.text = messageText ?: getString(message)
         binding.tvMessage.isVisible = true
     }
     if (neutral != 0) {
@@ -117,6 +122,25 @@ fun Context.createDialog(
         dialog.dismiss()
     }
     return dialog
+}
+
+/** Explains why access is needed and opens Android's [settings] page for it. */
+fun Activity.createAccessDialog(@StringRes title: Int, @StringRes message: Int, settings: String, onAccept: () -> Unit = {}): OlDialog {
+    fun leaveFor(open: () -> Unit) {
+        (this as MainActivity).comingBack = true
+        open()
+    }
+    return createDialog(
+        title = title,
+        action = R.string.permission,
+        messageText = getString(message) + "\n\n" + getString(R.string.restricted_setting),
+        neutral = R.string.app_info,
+        onNeutral = { leaveFor { openAppInfo(this, Process.myUserHandle(), packageName) } },
+        onAction = {
+            onAccept()
+            leaveFor { startOrToast(Intent(settings)) }
+        },
+    )
 }
 
 /** Title with a close icon, a message and a single action. */

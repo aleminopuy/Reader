@@ -68,7 +68,6 @@
         \n\nDet er også den beste måten å støtte utviklerne av Olauncher på. Sjekk den ut!</string>
     <string name="wallpaper_message">Olauncher tilbyr vakre nye bakgrunnsbilder daglig. Gi startskjermen din et nytt utseende hver dag, helt gratis!
         \n\nVil du prøve det?</string>
-    <string name="accessibility_service_description">Tilgjengelighetstillatelsen kreves for å aktivere bevegelsen - dobbelttrykk for å låse. Ingen data hentet av Olauncher via denne tjenesten forlater enheten din.</string>
     <string name="support_olauncher_for_free">Støtt Olauncher gratis ved å bruke vår Amazon-partnerlenke.</string>
     <string name="support_olauncher_message">Hver gang du kjøper noe via lenken vår, får vi en liten provisjon. Lagre lenken og bruk den når du handler på nett.\nTakk!</string>
     <string name="open">Åpne lenke</string>
@@ -86,7 +85,6 @@
     <string name="tip_start_typing_for_rename">Tips: Begynn å skrive for å få opp alternativet for å endre navn på appen</string>
     <string name="hidden_apps_message">Merk: Trykk på \'Olauncher\' øverst på denne innstillingssiden for å finne de skjulte appene dine.\n\nFlere detaljer finnes på vår Om-side.</string>
     <string name="accessibility_permission">Tillatelse for tilgjengelighet</string>
-    <string name="accessibility_disclosure">Olauncher bruker Accessibility Service API til bare én funksjon: Dobbelttrykk for å låse. Den lar Olauncher låse skjermen når du dobbelttrykker på startskjermen.\n\nTjenesten ser bare trykk inne i Olauncher og bruker dem bare til å låse skjermen. Den ser ikke på andre apper eller noe du skriver.\n\nIngen data blir samlet inn, lagret eller delt. Ingenting forlater enheten din.\n\nTrykk på Godta, og slå deretter på Olauncher i Tilgjengelighet-innstillingene på enheten.</string>
     <string name="accept">Godta</string>
     <string name="permission">Tillatelse</string>
     <string name="double_tap_lock">Dobbelttrykk for å låse</string>

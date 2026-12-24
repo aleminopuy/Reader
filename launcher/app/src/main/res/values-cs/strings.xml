@@ -68,7 +68,6 @@
         \n\nJe to také nejlepší způsob, jak podpořit vývojáře Olauncheru. Podívejte se na ni!</string>
     <string name="wallpaper_message">Olauncher nabízí denně nové krásné tapety zdarma. Dejte své domovské obrazovce každý den nový vzhled, zdarma!
         \n\nChcete to vyzkoušet?</string>
-    <string name="accessibility_service_description">Oprávnění přístupnosti je vyžadováno pro povolení gesta - dvojité klepnutí pro zamknutí. Žádná data získaná Olauncherem prostřednictvím této služby neopustí vaše zařízení.</string>
     <string name="support_olauncher_for_free">Podpořte Olauncher zdarma pomocí našeho affiliate odkazu na Amazon.</string>
     <string name="support_olauncher_message">Pokaždé, když si přes náš odkaz něco koupíte, dostaneme malou provizi. Uložte si prosím odkaz a používejte ho, kdykoli nakupujete online.\nDěkujeme!</string>
     <string name="open">Otevřít odkaz</string>
@@ -86,7 +85,6 @@
     <string name="tip_start_typing_for_rename">Tip: Začněte psát pro možnost přejmenování aplikace</string>
     <string name="hidden_apps_message">Poznámka: Klepněte na \'Olauncher\' v horní části stránky Nastavení a najdete své skryté aplikace.\n\nVíce podrobností najdete na stránce O aplikaci.</string>
     <string name="accessibility_permission">Oprávnění přístupnosti</string>
-    <string name="accessibility_disclosure">Olauncher používá Accessibility Service API jen pro jednu funkci: Dvojité klepnutí pro zamknutí. Díky ní může Olauncher zamknout obrazovku, když dvakrát klepnete na domovskou obrazovku.\n\nSlužba vidí pouze klepnutí uvnitř Olauncheru a používá je jen k zamknutí obrazovky. Nesleduje jiné aplikace ani nic, co píšete.\n\nŽádná data se neshromažďují, neukládají ani nesdílejí. Nic neopouští vaše zařízení.\n\nKlepněte na Přijmout a poté zapněte Olauncher v nastavení Přístupnosti v zařízení.</string>
     <string name="accept">Přijmout</string>
     <string name="permission">Oprávnění</string>
     <string name="double_tap_lock">Dvojité klepnutí pro zamknutí</string>

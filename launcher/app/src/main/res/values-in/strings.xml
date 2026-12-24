@@ -66,7 +66,6 @@
     <string name="pro_message">Olauncher juga memiliki versi pro yang disebut Pro Launcher. Versi ini memiliki fitur tambahan seperti cuaca, widget, font, folder, wallpaper AMOLED, dan lainnya.\n\nIni juga merupakan cara terbaik untuk mendukung pengembang Olauncher. Coba lihat!</string>
     <string name="wallpaper_message">Olauncher menawarkan wallpaper baru yang indah setiap hari. Berikan tampilan baru pada layar utama Anda setiap hari, secara gratis!
         \n\nIngin mencobanya?</string>
-    <string name="accessibility_service_description">Izin aksesibilitas diperlukan untuk mengaktifkan gerakan ketuk dua kali untuk mengunci. Data apa pun yang diperoleh Olauncher melalui layanan ini tidak akan meninggalkan perangkat Anda.</string>
     <string name="support_olauncher_for_free">Dukung Olauncher secara gratis dengan menggunakan tautan afiliasi Amazon kami.</string>
     <string name="support_olauncher_message">Setiap kali Anda membeli sesuatu menggunakan tautan kami, kami mendapat komisi kecil. Harap simpan tautan dan gunakan setiap kali Anda berbelanja online.\nTerima kasih!</string>
     <string name="open">Buka tautan</string>
@@ -84,7 +83,6 @@
     <string name="tip_start_typing_for_rename">Tip: Mulailah mengetik untuk opsi RENAME aplikasi</string>
     <string name="hidden_apps_message">Catatan: Ketuk \'Olauncher\' di bagian atas halaman Pengaturan ini untuk menemukan aplikasi tersembunyi Anda.\n\nRincian lebih lanjut tersedia di halaman Tentang kami.</string>
     <string name="accessibility_permission">Izin aksesibilitas</string>
-    <string name="accessibility_disclosure">Olauncher menggunakan Accessibility Service API hanya untuk satu fitur: Ketuk dua kali untuk mengunci. Fitur ini memungkinkan Olauncher mengunci layar Anda saat Anda mengetuk dua kali layar utama.\n\nLayanan ini hanya melihat ketukan di dalam Olauncher, dan hanya menggunakannya untuk mengunci layar Anda. Layanan ini tidak melihat aplikasi lain atau apa pun yang Anda ketik.\n\nTidak ada data yang dikumpulkan, disimpan, atau dibagikan. Tidak ada yang keluar dari perangkat Anda.\n\nKetuk Terima, lalu aktifkan Olauncher di setelan Aksesibilitas perangkat Anda.</string>
     <string name="accept">Terima</string>
     <string name="permission">Izin</string>
     <string name="double_tap_lock">Ketuk dua kali untuk mengunci</string>

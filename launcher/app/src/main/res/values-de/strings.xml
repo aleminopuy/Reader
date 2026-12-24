@@ -24,7 +24,6 @@
     <string name="hidden_apps">Versteckte Apps</string>
     <string name="hidden_apps_message">Hinweis: Tippen Sie oben auf dieser Einstellungsseite auf „Olauncher“, um Ihre versteckten Apps zu finden.\n\nWeitere Einzelheiten finden Sie auf unserer Seite „Über“.</string>
     <string name="accessibility_permission">Berechtigung für Bedienungshilfen</string>
-    <string name="accessibility_disclosure">Olauncher verwendet die Accessibility Service API nur für eine Funktion: „Zum Sperren zweimal tippen“. Damit kann Olauncher Ihren Bildschirm sperren, wenn Sie zweimal auf den Startbildschirm tippen.\n\nDer Dienst sieht nur Fingertipps innerhalb von Olauncher und nutzt sie nur, um Ihren Bildschirm zu sperren. Er sieht sich weder andere Apps an noch das, was Sie eingeben.\n\nEs werden keine Daten erfasst, gespeichert oder geteilt. Nichts verlässt Ihr Gerät.\n\nTippen Sie auf „Akzeptieren“ und aktivieren Sie dann Olauncher in den Bedienungshilfen-Einstellungen Ihres Geräts.</string>
     <string name="accept">Akzeptieren</string>
     <string name="permission">Erlaubnis</string>
     <string name="double_tap_lock">Zum Sperren zweimal tippen</string>
@@ -97,7 +96,6 @@
         \n\nHinweis: Es werden keine Daten zur App-Nutzung gesammelt. Alles wird auf Ihrem Gerät verarbeitet.</string>
     <string name="pro_message">Olauncher hat auch eine Pro-Version namens Pro Launcher. Sie bietet zusätzliche Funktionen wie Wetter, Widgets, Schriftarten, Ordner, AMOLED-Hintergründe usw.\n\nEs ist auch der beste Weg, die Entwickler von Olauncher zu unterstützen. Sehen Sie es sich an!</string>
     <string name="wallpaper_message">Olauncher bietet täglich wunderschöne neue Hintergrundbilder. Verleihen Sie Ihrem Startbildschirm jeden Tag ein frisches Aussehen – kostenlos!\n\nMöchten Sie es ausprobieren?</string>
-    <string name="accessibility_service_description">Die Berechtigung für Bedienungshilfen ist erforderlich, um die Geste „Doppeltippen zum Sperren“ zu aktivieren. Daten, die Olauncher über diesen Dienst erhält, verlassen Ihr Gerät nicht.</string>
     <string name="support_olauncher_for_free">Unterstützen Sie Olauncher kostenlos, indem Sie unseren Amazon-Partnerlink verwenden.</string>
     <string name="support_olauncher_message">Jedes Mal, wenn Sie über unseren Link etwas kaufen, erhalten wir eine kleine Provision. Bitte speichern Sie den Link und verwenden Sie ihn bei jedem Online-Einkauf.\nDanke!</string>
     <string name="open">Link öffnen</string>

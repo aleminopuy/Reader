@@ -24,7 +24,6 @@
     <string name="hidden_apps">Ukryte aplikacje</string>
     <string name="hidden_apps_message">Uwaga: Stuknij w „Olauncher” u góry tej strony ustawień, aby znaleźć ukryte aplikacje.\n\nWięcej informacji znajdziesz na naszej stronie Informacje.</string>
     <string name="accessibility_permission">Uprawnienie ułatwień dostępu</string>
-    <string name="accessibility_disclosure">Olauncher używa Accessibility Service API tylko do jednej funkcji: Dotknij dwukrotnie, aby zablokować. Pozwala ona Olauncherowi zablokować ekran, gdy dwukrotnie dotkniesz ekranu głównego.\n\nUsługa widzi tylko dotknięcia wewnątrz Olaunchera i używa ich wyłącznie do zablokowania ekranu. Nie patrzy na inne aplikacje ani na nic, co wpisujesz.\n\nŻadne dane nie są zbierane, przechowywane ani udostępniane. Nic nie opuszcza Twojego urządzenia.\n\nDotknij Akceptuj, a następnie włącz Olauncher w ustawieniach Ułatwień dostępu na urządzeniu.</string>
     <string name="accept">Akceptuj</string>
     <string name="permission">Uprawnienie</string>
     <string name="double_tap_lock">Dotknij dwukrotnie, aby zablokować</string>
@@ -98,7 +97,6 @@
         \n\nTo także najlepszy sposób na wsparcie deweloperów Olauncher. Sprawdź to!</string>
     <string name="wallpaper_message">Olauncher oferuje piękne nowe tapety codziennie. Nadaj swojemu ekranowi głównemu świeży wygląd każdego dnia, za darmo!
         \n\nChcesz spróbować?</string>
-    <string name="accessibility_service_description">Uprawnienie ułatwień dostępu jest wymagane, aby włączyć gest podwójnego dotknięcia do zablokowania. Żadne dane pozyskane przez Olauncher za pośrednictwem tej usługi nie opuszczą Twojego urządzenia.</string>
     <string name="support_olauncher_for_free">Wesprzyj Olauncher za darmo, korzystając z naszego linku afiliacyjnego Amazon.</string>
     <string name="support_olauncher_message">Za każdym razem, gdy kupujesz coś za pomocą naszego linku, otrzymujemy niewielką prowizję. Zapisz link i używaj go podczas zakupów online.\nDziękujemy!</string>
     <string name="open">Otwórz łącze</string>

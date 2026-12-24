@@ -57,7 +57,6 @@
     <string name="share_message">אנחנו זקוקים לעזרתכם! אנו מאמינים שכולם צריכים להכיר את Olauncher ואת יתרונותיו, אבל אנחנו לא יכולים לעשות זאת לבד.\n\nהאם תוכלו לשתף את Olauncher עם החברים, המשפחה והעוקבים שלכם? תודה על התמיכה! ❤</string>
     <string name="keyboard_message">היי, המקלדת היא הדרך המהירה ביותר למצוא ולפתוח יישומים ב־Olauncher. האם נוכל לבקש מכם להשאיר את ההגדרה הזאת פעילה עוד כמה ימים ואז להחליט?\n\nהבחירה תמיד שלכם.</string>
     <string name="wallpaper_message">Olauncher מציע טפטים חדשים ויפים מדי יום. תנו למסך הבית שלכם מראה חדש ורענן בכל יום, בחינם!\n\nרוצים לנסות?</string>
-    <string name="accessibility_service_description">הרשאת הנגישות נחוצה להפעלת המחווה של נעילה בהקשה כפולה. כל הנתונים שייאספו על ידי Olauncher דרך שירות זה לא יעזבו את המכשיר שלכם.</string>
     <string name="support_olauncher_for_free">אפשר לתמוך ב־Olauncher מבלי לשלם שקל, בעזרת שימוש בקישור ה־Amazon affiliate שלנו.</string>
     <string name="support_olauncher_message">על כל רכישה שתבוצע דרך הקישור שלנו אנחנו נקבל עמלה קטנה. נשמח אם תשמרו את הקישור ותשתמשו בו בקניות מהאינטרנט.\nתודה רבה!</string>
     <string name="open">פתיחת קישור</string>
@@ -75,7 +74,6 @@
     <string name="tip_start_typing_for_rename">עצה: אפשר להתחיל להקליד בשביל להגיע לאפשרות לשינוי שם של יישומים</string>
     <string name="hidden_apps_message">הערה: כדי להגיע ליישומים המוסתרים, יש ללחוץ על הכיתוב \'Olauncher\' שנמצא בראש עמוד ההגדרות.\n\nפרטים נוספים אפשר למצוא בעמוד \"מידע כללי\" שלנו.</string>
     <string name="accessibility_permission">הרשאת נגישות</string>
-    <string name="accessibility_disclosure">האפליקציה Olauncher משתמשת ב-Accessibility Service API לתכונה אחת בלבד: לחיצה כפולה לנעילת המסך. התכונה מאפשרת ל-Olauncher לנעול את המסך כשמקישים פעמיים על מסך הבית.\n\nהשירות רואה רק הקשות בתוך Olauncher, ומשתמש בהן רק כדי לנעול את המסך. הוא לא מסתכל על אפליקציות אחרות או על מה שמקלידים.\n\nשום מידע לא נאסף, נשמר או משותף. שום דבר לא יוצא מהמכשיר.\n\nיש להקיש על \"הסכמה\" ואז להפעיל את Olauncher בהגדרות הנגישות של המכשיר.</string>
     <string name="accept">הסכמה</string>
     <string name="permission">הרשאה</string>
     <string name="double_tap_lock">לחיצה כפולה לנעילת המסך</string>

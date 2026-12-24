@@ -20,6 +20,10 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import app.olauncher.helper.getColorFromAttr
+import androidx.core.text.scale
+import androidx.core.text.color
+import androidx.core.text.buildSpannedString
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
@@ -276,7 +280,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             populateDateTime()
         }
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
-            it?.let { binding.tvScreenTime.text = it }
+            showScreenTime()
         }
         NotificationDots.waiting.observe(viewLifecycleOwner) {
             val marked = NotificationDots.marked(prefs)
@@ -381,9 +385,26 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
+    private fun showScreenTime() {
+        val total = viewModel.screenTimeValue.value ?: return
+        val distracting = viewModel.distractingTimeValue.value
+        binding.tvScreenTime.gravity = when {
+            distracting == null -> Gravity.CENTER
+            prefs.homeAlignment == Gravity.END -> Gravity.START
+            else -> Gravity.END
+        }
+        binding.tvScreenTime.text = if (distracting == null) total else buildSpannedString {
+            appendLine(total)
+            scale(0.8f) {
+                color(requireContext().getColorFromAttr(R.attr.primaryColorTrans50)) { append(getString(R.string.distracting, distracting)) }
+            }
+        }
+    }
+
     private fun populateScreenTime() {
         if (requireContext().appUsagePermissionGranted().not()) return
 
+        showScreenTime()
         viewModel.getTodaysScreenTime()
         binding.tvScreenTime.visibility = View.VISIBLE
 

@@ -10,6 +10,8 @@ It's a personal fork of [Olauncher](https://github.com/tanujnotes/Olauncher) v6.
 - **Widgets.** Swipe right for a scrolling page of them. Long press one to change its height or width, move it or remove it. Switch the page off in settings to open an app with that swipe instead.
 - **Fonts.** Settings → *Font* lists Google Fonts, each name in its own font. The one you pick is downloaded once and kept on the phone.
 - **Pause before opening.** Chosen apps wait five seconds and say how long you've used them today (needs screen time access).
+- **Daily time limits.** Chosen apps close when their time for the day is up, with five more minutes once a day. Needs usage access, and accessibility access to close an app that's already open; without the latter, limits apply when an app is opened from Inkling.
+- **Distracting apps time.** Optional second line under the screen time: today's total for the apps that pause or have a limit.
 - **Notification dots.** A dot after the names of chosen apps when something is waiting. Needs notification access; only which app a notification is from is looked at, never what it says.
 - **Search.** The app list also does sums (`15% of 80`), finds contacts to call or text, and offers a web search.
 - **Quick note.** Double tap or swipe left (Settings → *Gestures*), or use the notes icon, to write something down and send it to an app you choose. Unsent text is kept.

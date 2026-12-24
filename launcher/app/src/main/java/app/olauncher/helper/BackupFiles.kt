@@ -20,6 +20,7 @@ suspend fun restoreBackup(context: Context, file: Uri): Boolean = withContext(Di
     val text = runCatching { context.contentResolver.openInputStream(file)!!.use { it.readBytes().decodeToString() } }.getOrNull()
     val prefs = Prefs(context)
     if (text == null || !prefs.restore(text)) return@withContext false
+    withContext(Dispatchers.Main) { MyAccessibilityService.limitsChanged() }
     // The backup only has the font's name. Without a connection it's Poppins until it's picked again
     AppFont.use(context, prefs.fontName)
     AppFont.allFonts(context).find { it.name == prefs.fontName }?.let { font ->

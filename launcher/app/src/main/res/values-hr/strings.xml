@@ -67,7 +67,6 @@
         \n\nTo je također najbolji način da podržite programere Olauncher-a. Pogledajte!</string>
     <string name="wallpaper_message">Olauncher nudi predivne nove pozadine svaki dan. Daj svom početnom ekranu svjež izgled svaki dan, besplatno!
         \n\nŽeliš li isprobati?</string>
-    <string name="accessibility_service_description">Dozvola pristupačnosti potrebna je za omogućavanje geste dvostrukog dodira za zaključavanje. Nikakvi podaci koje Olauncher prikupi putem ove usluge neće napustiti vaš uređaj.</string>
     <string name="support_olauncher_for_free">Besplatno podrži Olauncher korištenjem naše sponzorske poveznice za Amazon.</string>
     <string name="support_olauncher_message">Svaki puta kada kupiš nešto pomoću naše poveznice, mi primimo malu naknadu. Molimo spremi poveznicu i koristi ju svaki puta kada kupuješ online.\nHvala ti!</string>
     <string name="open">Otvori poveznicu</string>
@@ -91,7 +90,6 @@
     <string name="review_message">Olauncher je besplatan i uvijek će biti. Nema reklama, ne prikuplja podatke i smanjuje vaše vrijeme pred ekranom, što vodi zdravijem životu.\n\nNadamo se da će vam se svidjeti. Recite nam što mislite.</string>
 
     <string name="accessibility_permission">Dopuštenje za pristupačnost</string>
-    <string name="accessibility_disclosure">Olauncher koristi Accessibility Service API samo za jednu značajku: Dvostruki dodir za zaključavanje. Ona omogućuje Olauncheru da zaključa zaslon kada dvaput dodirnete početni zaslon.\n\nUsluga vidi samo dodire unutar Olaunchera i koristi ih samo za zaključavanje zaslona. Ne gleda druge aplikacije ni bilo što što upisujete.\n\nNikakvi podaci se ne prikupljaju, ne pohranjuju niti dijele. Ništa ne napušta vaš uređaj.\n\nDodirnite Prihvati, a zatim uključite Olauncher u postavkama Pristupačnosti na uređaju.</string>
     <string name="accept">Prihvati</string>
     <string name="permission">Dozvola</string>
     <string name="double_tap_lock">Dvostruki dodir za zaključavanje</string>

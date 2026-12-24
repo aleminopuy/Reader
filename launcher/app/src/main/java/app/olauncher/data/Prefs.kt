@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.view.Gravity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import java.time.LocalDate
 
 class Prefs(context: Context) {
     private val PREFS_FILENAME = "app.olauncher"
@@ -51,6 +52,10 @@ class Prefs(context: Context) {
     private val QUICK_ICON_ = "QUICK_ICON_"
     private val PAUSED_APPS = "PAUSED_APPS"
     private val DOT_APPS = "DOT_APPS"
+    private val APP_LIMITS = "APP_LIMITS"
+    private val EXTRA_TIME = "EXTRA_TIME"
+    private val DISTRACTING_TIME = "DISTRACTING_TIME"
+    private val LOCK_WHEN_ALLOWED = "LOCK_WHEN_ALLOWED"
     private val SEARCH_CONTACTS = "SEARCH_CONTACTS"
     private val NOTE_GESTURE = "NOTE_GESTURE"
     private val NOTE_APP = "NOTE_APP"
@@ -304,6 +309,30 @@ class Prefs(context: Context) {
         get() = prefs.getStringSet(DOT_APPS, emptySet()).orEmpty().toSet()
         set(value) = prefs.edit { putStringSet(DOT_APPS, value) }
 
+    /** Minutes a day by [appFolderKey]. */
+    var appLimits: Map<String, Int>
+        get() = decodeLimits(prefs.getStringSet(APP_LIMITS, emptySet()).orEmpty())
+        set(value) = prefs.edit { putStringSet(APP_LIMITS, encodeLimits(value)) }
+
+    /** Apps that were allowed past their limit today, and the total time they may now be used. */
+    var extraTime: Map<String, Long>
+        get() = prefs.getStringSet(EXTRA_TIME, emptySet()).orEmpty().map { it.split(' ', limit = 3) }
+            .filter { it.size == 3 && it[0] == LocalDate.now().toString() }
+            .associate { it[2] to (it[1].toLongOrNull() ?: 0) }
+        set(value) = prefs.edit { putStringSet(EXTRA_TIME, value.map { (app, time) -> "${LocalDate.now()} $time $app" }.toSet()) }
+
+    /** Apps the user wants to use less: the ones that wait before opening or have a limit. */
+    val distractingApps: Set<String> get() = pausedApps + appLimits.keys
+
+    var showDistractingTime: Boolean
+        get() = prefs.getBoolean(DISTRACTING_TIME, false)
+        set(value) = prefs.edit { putBoolean(DISTRACTING_TIME, value) }
+
+    /** The user went to allow the accessibility service in order to lock the phone with a double tap. */
+    var lockWhenAllowed: Boolean
+        get() = prefs.getBoolean(LOCK_WHEN_ALLOWED, false)
+        set(value) = prefs.edit { putBoolean(LOCK_WHEN_ALLOWED, value) }
+
     var searchContacts: Boolean
         get() = prefs.getBoolean(SEARCH_CONTACTS, true)
         set(value) = prefs.edit { putBoolean(SEARCH_CONTACTS, value) }
@@ -325,7 +354,8 @@ class Prefs(context: Context) {
     /** Things that only mean something on this phone or right now: widget and calendar numbers, permissions, timers. */
     private val notInBackup = setOf(
         WIDGETS, PENDING_WIDGET_ID, HIDDEN_CALENDARS, LOCK_MODE, DAILY_WALLPAPER, DAILY_WALLPAPER_URL,
-        SCREEN_TIME_LAST_UPDATED, LAUNCHER_RESTART_TIMESTAMP, SHOWN_ON_DAY_OF_YEAR, NOTE_DRAFT
+        SCREEN_TIME_LAST_UPDATED, LAUNCHER_RESTART_TIMESTAMP, SHOWN_ON_DAY_OF_YEAR, NOTE_DRAFT,
+        EXTRA_TIME, LOCK_WHEN_ALLOWED
     )
 
     fun backup(): String = encodeBackup(

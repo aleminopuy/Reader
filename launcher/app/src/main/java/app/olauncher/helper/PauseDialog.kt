@@ -1,7 +1,6 @@
 package app.olauncher.helper
 
 import android.content.Context
-import android.os.Build
 import android.os.Process
 import android.view.LayoutInflater
 import android.view.View
@@ -10,13 +9,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.olauncher.R
 import app.olauncher.databinding.DialogPauseBinding
-import app.olauncher.helper.usageStats.EventLogWrapper
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.ZoneId
 
 private const val PAUSE_SECONDS = 5
 
@@ -66,14 +60,7 @@ fun Context.showPauseDialog(owner: LifecycleOwner, paused: PausedLaunch): OlDial
 }
 
 /** Null without access to screen time, and for work apps, which Android keeps separate. */
-private suspend fun Context.timeSpentToday(paused: PausedLaunch): Long? = withContext(Dispatchers.IO) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !appUsagePermissionGranted()) return@withContext null
-    if (paused.user != Process.myUserHandle().toString()) return@withContext null
-    val startOfDay = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val log = EventLogWrapper(this@timeSpentToday)
-    runCatching {
-        log.getTotalForegroundTime(
-            log.getForegroundStatsByTimestamps(startOfDay, System.currentTimeMillis()).filter { it.packageName == paused.packageName }
-        )
-    }.getOrNull()
+private suspend fun Context.timeSpentToday(paused: PausedLaunch): Long? {
+    if (paused.user != Process.myUserHandle().toString()) return null
+    return useToday()?.let { it.apps[paused.packageName]?.time ?: 0 }
 }

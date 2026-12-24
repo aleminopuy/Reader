@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
 import app.olauncher.R
+import app.olauncher.helper.MyAccessibilityService
 import app.olauncher.MainViewModel
 import app.olauncher.helper.NotificationDots
 import app.olauncher.data.QuickIcon
@@ -796,6 +797,197 @@ class LauncherScreensTest {
         controller.restart().resume()
         controller.pause().stop()
         assertEquals("leaving afterwards goes home as usual", R.id.mainFragment, screen)
+    }
+
+    private val zone = java.util.TimeZone.getDefault()
+
+    @org.junit.After
+    fun restoreZone() = java.util.TimeZone.setDefault(zone)
+
+    /** Lets Inkling see app use, with these apps having been used for so many minutes today. */
+    private fun used(vararg minutes: Pair<String, Int>, stillOpen: String? = null) {
+        // Around noon, so that all of it is today
+        val hour = (System.currentTimeMillis() / 3_600_000 % 24).toInt()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("GMT%+03d:00".format(12 - hour)))
+        allowUse(android.app.AppOpsManager.MODE_ALLOWED)
+        val log = shadowOf(app.getSystemService(android.app.usage.UsageStatsManager::class.java))
+        fun add(name: String, time: Long, type: Int) = log.addEvent(
+            org.robolectric.shadows.ShadowUsageStatsManager.EventBuilder.buildEvent()
+                .setPackage(packageOf(name)).setClass("Main").setTimeStamp(time).setEventType(type).build()
+        )
+        var time = System.currentTimeMillis() - minutes.sumOf { it.second } * 60_000L - 1000
+        for ((name, length) in minutes) {
+            add(name, time, 1)
+            time += length * 60_000L
+            if (name != stillOpen) add(name, time, 2)
+        }
+    }
+
+    private fun allowUse(mode: Int) = shadowOf(app.getSystemService(android.app.AppOpsManager::class.java))
+        .setMode("android:get_usage_stats", android.os.Process.myUid(), app.packageName, mode)
+
+    private fun dialogTexts() = texts(dialogView)
+    private fun model() = ViewModelProvider(activity)[MainViewModel::class.java]
+    private fun appNamed(name: String) = AppModel.App(name, null, packageOf(name), null, false, user)
+
+    @Test
+    fun `an app past its limit stays closed, with five more minutes once`() {
+        used("Claude" to 31, "Gmail" to 10)
+        prefs.appLimits = mapOf(keyOf("Claude") to 30, keyOf("Gmail") to 30)
+        launch()
+        var opened = 0
+        model().afterPause(appNamed("Gmail")) { opened++ }
+        settle()
+        assertEquals("time left", 1, opened)
+        find<View>(R.id.homeApp1).performClick()
+        settle()
+        assertTrue(dialogTexts().toString(), "You’ve used your 30m for today." in dialogTexts())
+        ShadowDialog.getLatestDialog().dismiss()
+        model().afterPause(appNamed("Claude")) { opened++ }
+        settle()
+        save("time-up", dialogView)
+        assertEquals(1, opened)
+        textView("5 more minutes", dialogView).performClick()
+        settle()
+        assertEquals(2, opened)
+        model().afterPause(appNamed("Claude")) { opened++ }
+        settle()
+        assertEquals("within the extra time", 3, opened)
+
+        prefs.extraTime = mapOf(keyOf("Claude") to 60_000L)
+        model().afterPause(appNamed("Claude")) { opened++ }
+        settle()
+        assertEquals(3, opened)
+        assertFalse("only once a day", "5 more minutes" in dialogTexts())
+    }
+
+    @Test
+    fun `an app with a limit and a pause does both`() {
+        used("Claude" to 5)
+        prefs.appLimits = mapOf(keyOf("Claude") to 30)
+        prefs.pausedApps = setOf(keyOf("Claude"))
+        launch()
+        find<View>(R.id.homeApp1).performClick()
+        settle()
+        assertTrue("You’ve spent 5m here today." in dialogTexts())
+    }
+
+    private fun service() = Robolectric.buildService(MyAccessibilityService::class.java).create().get().also {
+        ReflectionHelpers.callInstanceMethod<Unit>(it, "onServiceConnected")
+    }
+
+    private fun seen(name: String) = android.view.accessibility.AccessibilityEvent
+        .obtain(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED).apply { packageName = packageOf(name) }
+
+    @Test
+    fun `an app is closed when its time runs out while it's open`() {
+        used("Gmail" to 10, "Claude" to 31, stillOpen = "Claude")
+        prefs.appLimits = mapOf(keyOf("Claude") to 45, keyOf("Gmail") to 5)
+        val service = service()
+        service.onAccessibilityEvent(seen("Claude"))
+        service.onAccessibilityEvent(seen("Gmail"))
+        repeat(3) { settle() }
+        assertEquals("one has time left, the other was left already", null, shadowOf(app).nextStartedActivity)
+
+        prefs.appLimits = mapOf(keyOf("Claude") to 30)
+        val other = service()
+        other.onAccessibilityEvent(seen("Claude"))
+        settle()
+        settle()
+        val back = shadowOf(app).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, back.component!!.className)
+        launch()
+        controller.newIntent(back)
+        settle()
+        assertTrue(dialogTexts().toString(), "You’ve used your 30m for today." in dialogTexts())
+        repeat(3) { settle() }
+        assertTrue("home is the fallback", shadowOf(other).globalActionsPerformed.contains(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME))
+        service.onDestroy()
+        other.onDestroy()
+    }
+
+    @Test
+    fun `allowing the service for limits leaves double tap alone`() {
+        prefs.noteGesture = Constants.NoteGesture.DOUBLE_TAP
+        service().onDestroy()
+        assertFalse(prefs.lockModeOn)
+        assertEquals(Constants.NoteGesture.DOUBLE_TAP, prefs.noteGesture)
+        prefs.lockWhenAllowed = true
+        service().onDestroy()
+        assertTrue(prefs.lockModeOn)
+        assertEquals(Constants.NoteGesture.OFF, prefs.noteGesture)
+    }
+
+    @Test
+    fun `Android sends the lock's taps to this app`() {
+        val parser = app.resources.getXml(R.xml.accessibility_service_config)
+        while (parser.name != "accessibility-service") parser.next()
+        val packages = parser.getAttributeValue("http://schemas.android.com/apk/res/android", "packageNames")
+        assertTrue(packages, app.packageName in packages.split(", "))
+    }
+
+    @Test
+    fun `distracting time shows under the total when turned on`() {
+        used("Claude" to 65, "Gmail" to 20, "Maps" to 30)
+        prefs.pausedApps = setOf(keyOf("Claude"))
+        prefs.appLimits = mapOf(keyOf("Gmail") to 45, keyOf("Claude") to 90)
+        launch()
+        assertEquals("1h 55m", find<TextView>(R.id.tvScreenTime).text.toString())
+        openSettings()
+        find<View>(R.id.distractingTime).performClick()
+        assertEquals("On", find<TextView>(R.id.distractingTime).text)
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        assertEquals("1h 55m\n1h 25m distracting", find<TextView>(R.id.tvScreenTime).text.toString())
+        allowCalendar()
+        prefs.calendarEventsNum = 3
+        controller.pause().stop().restart().resume()
+        settle()
+        save("distracting")
+        prefs.homeAlignment = android.view.Gravity.END
+        controller.recreate()
+        settle()
+        save("distracting-right")
+    }
+
+    @Test
+    fun `limits are set in settings`() {
+        allowUse(android.app.AppOpsManager.MODE_IGNORED)
+        launch()
+        openSettings()
+        find<View>(R.id.appLimits).performClick()
+        settle()
+        assertTrue("needs access first", dialogTexts().any { "usage access" in it })
+        save("use-access", dialogView)
+        used()
+        find<View>(R.id.appLimits).performClick()
+        settle()
+        assertEquals(R.id.appPickerFragment, screen)
+        tap(textView("Chrome"))
+        save("limit-choices", dialogView)
+        textView("1h 30m", dialogView).performClick()
+        settle()
+        assertEquals(mapOf(keyOf("Chrome") to 90), prefs.appLimits)
+        assertTrue("offers to close apps too", dialogTexts().any { "accessibility access" in it })
+        save("limit-access", dialogView)
+        ShadowDialog.getLatestDialog().dismiss()
+        settle()
+        save("limits")
+        tap(textView("Chrome   1h 30m"))
+        textView("No limit", dialogView).performClick()
+        settle()
+        assertTrue(prefs.appLimits.isEmpty())
+        prefs.appLimits = mapOf(keyOf("Gmail") to 15)
+        val backup = prefs.backup()
+        prefs.appLimits = emptyMap()
+        assertTrue(prefs.restore(backup))
+        assertEquals(mapOf(keyOf("Gmail") to 15), prefs.appLimits)
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        val scroll = find<android.widget.ScrollView>(R.id.scrollView)
+        scroll.scrollTo(0, 100_000)
+        settle()
+        save("settings-limits")
     }
 
     @Test

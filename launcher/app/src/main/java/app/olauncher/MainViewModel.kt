@@ -36,12 +36,14 @@ import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.isPrivateSpaceLocked
 import app.olauncher.helper.showToast
-import app.olauncher.helper.usageStats.EventLogWrapper
+import app.olauncher.helper.TimeUp
+import app.olauncher.helper.myAppKey
+import app.olauncher.helper.timeAllowed
+import app.olauncher.helper.useToday
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 
@@ -59,6 +61,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val launcherResetFailed = MutableLiveData<Boolean>()
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
+
+    /** Null when it isn't shown. */
+    val distractingTimeValue = MutableLiveData<String?>()
+    private var countedAsDistracting: Set<String>? = null
+    val timeUp = SingleLiveEvent<TimeUp>()
+    private var limitCheck: Job? = null
     private var screenTimeJob: Job? = null
     val homeEvents = MutableLiveData<List<CalendarEvent>>()
     val widgetsChanged = SingleLiveEvent<Unit?>()
@@ -119,6 +127,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Runs [launch], which opens the app, right away or once the user has had a moment to think about it. */
     fun afterPause(app: AppModel, launch: () -> Unit) {
+        val key = appFolderKey(app.appPackage, app.user.toString())
+        if (key !in prefs.appLimits) return pauseOrLaunch(app, launch)
+        if (limitCheck?.isActive == true) return
+        limitCheck = viewModelScope.launch {
+            val timeUp = findTimeUp(key, app.appLabel, launch)
+            if (timeUp == null) pauseOrLaunch(app, launch) else this@MainViewModel.timeUp.value = timeUp
+        }
+    }
+
+    private suspend fun findTimeUp(key: String, name: String, open: () -> Unit): TimeUp? {
+        val app = key.substringBefore('|')
+        val limit = prefs.appLimits[key]
+        val allowed = prefs.timeAllowed(key)
+        if (limit == null || allowed == null || key != myAppKey(app)) return null
+        val used = appContext.useToday()?.apps?.get(app)?.time ?: return null
+        return if (used < allowed) null else TimeUp(name, key, limit, used, open)
+    }
+
+    /** The accessibility service has closed [key], or is about to. */
+    fun onTimeUp(key: String) {
+        val app = key.substringBefore('|')
+        val name = runCatching {
+            appContext.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() }
+        }.getOrDefault(app)
+        viewModelScope.launch {
+            findTimeUp(key, name) { launchApp(app, null, android.os.Process.myUserHandle()) }?.let { timeUp.value = it }
+        }
+    }
+
+    private fun pauseOrLaunch(app: AppModel, launch: () -> Unit) {
         if (appFolderKey(app.appPackage, app.user.toString()) in prefs.pausedApps)
             pausedLaunch.value = PausedLaunch(app.appLabel, app.appPackage, app.user.toString(), launch)
         else launch()
@@ -487,30 +525,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun getTodaysScreenTime() {
+        val distracting = if (prefs.showDistractingTime) prefs.distractingApps else null
         // Skip the once-a-minute limit when there's nothing to show yet, e.g. after a process restart
-        if (screenTimeValue.value != null && prefs.screenTimeLastUpdated.hasBeenMinutes(1).not()) return
+        val upToDate = screenTimeValue.value != null && distracting == countedAsDistracting
+        if (upToDate && prefs.screenTimeLastUpdated.hasBeenMinutes(1).not()) return
         if (screenTimeJob?.isActive == true) return
 
         screenTimeJob = viewModelScope.launch {
-            // Start of today in millis
-            val calendar = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
+            val use = appContext.useToday() ?: return@launch
+            countedAsDistracting = distracting
+            distractingTimeValue.value = distracting?.let { apps ->
+                appContext.formattedTimeSpent(use.apps.entries.sumOf { (app, use) -> if (myAppKey(app) in apps) use.time else 0 })
             }
-            val startTime = calendar.timeInMillis
-            val endTime = System.currentTimeMillis()
-
-            // Querying a whole day of usage events is slow, so keep it off the main thread
-            val timeSpent = withContext(Dispatchers.IO) {
-                val eventLogWrapper = EventLogWrapper(appContext)
-                eventLogWrapper.getTotalForegroundTime(
-                    eventLogWrapper.getForegroundStatsByTimestamps(startTime, endTime)
-                )
-            }
-            screenTimeValue.value = appContext.formattedTimeSpent(timeSpent)
-            prefs.screenTimeLastUpdated = endTime
+            screenTimeValue.value = appContext.formattedTimeSpent(use.total)
+            prefs.screenTimeLastUpdated = System.currentTimeMillis()
         }
     }
 

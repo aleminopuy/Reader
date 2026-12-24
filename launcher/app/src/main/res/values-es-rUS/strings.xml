@@ -65,7 +65,6 @@
         \n\nNota: No se recopilan datos de uso de la aplicación. Todo se procesa en su dispositivo.</string>
     <string name="pro_message">Olauncher también tiene una versión pro llamada Pro Launcher. Tiene funciones adicionales como clima, widgets, fuentes, carpetas, fondos AMOLED, etc.\n\nTambién es la mejor manera de apoyar a los desarrolladores de Olauncher. ¡Échele un vistazo!</string>
     <string name="wallpaper_message">Olauncher ofrece hermosos fondos de pantalla nuevos a diario. Dele un nuevo look a su pantalla de inicio cada día, ¡gratis!\n\n¿Quiere probarlo?</string>
-    <string name="accessibility_service_description">El permiso de accesibilidad es necesario para habilitar el gesto de doble toque para bloquear. Ningún dato obtenido por Olauncher a través de este servicio saldrá de su dispositivo.</string>
     <string name="support_olauncher_for_free">Apoye Olauncher de forma gratuita utilizando nuestro enlace de afiliado de Amazon.</string>
     <string name="support_olauncher_message">Cada vez que compre algo usando nuestro enlace, obtenemos una pequeña comisión. Por favor, guarde el enlace y úselo cada vez que compre en línea. ¡Gracias!</string>
     <string name="open">Abrir enlace</string>
@@ -83,7 +82,6 @@
     <string name="tip_start_typing_for_rename">Consejo: Comience a escribir para poder RENOMBRAR la aplicación</string>
     <string name="hidden_apps_message">Nota: Toque \'Olauncher\' en la parte superior de esta página de Configuración para encontrar sus aplicaciones ocultas.\n\nMás detalles disponibles en nuestra página Acerca de.</string>
     <string name="accessibility_permission">Permiso de accesibilidad</string>
-    <string name="accessibility_disclosure">Olauncher usa la Accessibility Service API solo para una función: Tocar dos veces para bloquear. Permite que Olauncher bloquee su pantalla cuando toca dos veces la pantalla de inicio.\n\nEl servicio solo ve los toques dentro de Olauncher y solo los usa para bloquear su pantalla. No mira otras aplicaciones ni nada de lo que escribe.\n\nNo se recopila, almacena ni comparte ningún dato. Nada sale de su dispositivo.\n\nToque Aceptar y, luego, active Olauncher en la configuración de Accesibilidad de su dispositivo.</string>
     <string name="accept">Aceptar</string>
     <string name="permission">Permiso</string>
     <string name="double_tap_lock">Tocar dos veces para bloquear</string>

@@ -3,6 +3,7 @@ package app.olauncher.data
 object Constants {
 
     object Key {
+        const val TIME_UP = "timeUp"
         const val FLAG = "flag"
         const val RENAME = "rename"
     }

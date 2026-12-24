@@ -40,6 +40,7 @@ import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.helper.showMessageDialog
 import app.olauncher.helper.showPauseDialog
+import app.olauncher.helper.showTimeUpDialog
 import app.olauncher.helper.showToast
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -107,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         initObservers(viewModel)
+        if (savedInstanceState == null) showIfTimeIsUp(intent)
         viewModel.getAppList()
         registerShortcutCallback()
         setupOrientation()
@@ -188,6 +190,11 @@ class MainActivity : AppCompatActivity() {
         // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
         //     viewModel.showRecentApps.call()
         super.onNewIntent(intent)
+        showIfTimeIsUp(intent)
+    }
+
+    private fun showIfTimeIsUp(intent: Intent?) {
+        intent?.getStringExtra(Constants.Key.TIME_UP)?.let(viewModel::onTimeUp)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -217,6 +224,10 @@ class MainActivity : AppCompatActivity() {
             messageDialog?.dismiss()
             messageDialog = showPauseDialog(this, it)
         }
+        viewModel.timeUp.observe(this) {
+            messageDialog?.dismiss()
+            messageDialog = showTimeUpDialog(prefs, it)
+        }
         viewModel.showDialog.observe(this) {
             when (it) {
                 Constants.Dialog.ABOUT -> {
@@ -235,6 +246,7 @@ class MainActivity : AppCompatActivity() {
 
                 Constants.Dialog.DIGITAL_WELLBEING -> {
                     showMessage(R.string.screen_time, R.string.app_usage_message, R.string.permission) {
+                        comingBack = true
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     }
                 }

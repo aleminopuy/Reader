@@ -68,7 +68,6 @@
         \n\nÉ também a melhor maneira de apoiar os desenvolvedores do Olauncher. Confira!</string>
     <string name="wallpaper_message">Olauncher oferece lindos papéis de parede novos todos os dias. Dê uma nova aparência à sua tela inicial todos os dias, gratuitamente!
         \n\nQuer tentar?</string>
-    <string name="accessibility_service_description">A permissão de acessibilidade é necessária para ativar o gesto de toque duplo para bloquear. Nenhum dado obtido pelo Olauncher por meio deste serviço sairá do seu dispositivo.</string>
     <string name="support_olauncher_for_free">Apoie o Olauncher gratuitamente usando nosso link de afiliado da Amazon.</string>
     <string name="support_olauncher_message">Sempre que você comprar algo usando nosso link, receberemos uma pequena comissão. Salve o link e use-o sempre que fizer compras online.\nObrigado!</string>
     <string name="open">Abrir link</string>
@@ -86,7 +85,6 @@
     <string name="tip_start_typing_for_rename">Dica: comece a digitar para ver a opção de RENOMEAR o aplicativo</string>
     <string name="hidden_apps_message">Nota: Toque em \'Olauncher\' na parte superior desta página de Configurações para encontrar seus aplicativos ocultos.\n\nMais detalhes disponíveis em nossa página Sobre.</string>
     <string name="accessibility_permission">Permissão de acessibilidade</string>
-    <string name="accessibility_disclosure">O Olauncher usa a Accessibility Service API para apenas um recurso: Toque duas vezes para bloquear. Ela permite que o Olauncher bloqueie sua tela quando você toca duas vezes na tela inicial.\n\nO serviço só vê os toques dentro do Olauncher e só os usa para bloquear sua tela. Ele não olha outros apps nem nada do que você digita.\n\nNenhum dado é coletado, armazenado ou compartilhado. Nada sai do seu dispositivo.\n\nToque em Aceitar e, depois, ative o Olauncher nas configurações de Acessibilidade do seu dispositivo.</string>
     <string name="accept">Aceitar</string>
     <string name="permission">Permissão</string>
     <string name="double_tap_lock">Toque duas vezes para bloquear</string>

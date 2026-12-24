@@ -68,7 +68,6 @@
         \n\nĐây cũng là cách tốt nhất để hỗ trợ các nhà phát triển của Olauncher. Hãy xem thử!</string>
     <string name="wallpaper_message">Olauncher cung cấp những hình nền mới đẹp mắt mỗi ngày, hoàn toàn miễn phí. Hãy cho màn hình chính của bạn một diện mạo mới mỗi ngày, miễn phí!
         \n\nBạn có muốn thử không?</string>
-    <string name="accessibility_service_description">Quyền trợ năng là bắt buộc để bật cử chỉ - chạm hai lần để khóa. Không có bất kỳ dữ liệu nào mà Olauncher thu được qua dịch vụ này rời khỏi thiết bị của bạn.</string>
     <string name="support_olauncher_for_free">Hỗ trợ Olauncher miễn phí bằng cách sử dụng liên kết tiếp thị liên kết Amazon của chúng tôi.</string>
     <string name="support_olauncher_message">Mỗi khi bạn mua thứ gì đó bằng liên kết của chúng tôi, chúng tôi sẽ nhận được một khoản hoa hồng nhỏ. Vui lòng lưu liên kết này và sử dụng bất cứ khi nào bạn mua sắm trực tuyến.\nCảm ơn bạn!</string>
     <string name="open">Mở liên kết</string>
@@ -86,7 +85,6 @@
     <string name="tip_start_typing_for_rename">Mẹo: Bắt đầu gõ để có tùy chọn ĐỔI TÊN ứng dụng</string>
     <string name="hidden_apps_message">Lưu ý: Nhấn vào \'Olauncher\' ở đầu trang Cài đặt này để tìm các ứng dụng ẩn của bạn.\n\nCó thêm chi tiết trên trang Giới thiệu của chúng tôi.</string>
     <string name="accessibility_permission">Quyền trợ năng</string>
-    <string name="accessibility_disclosure">Olauncher chỉ dùng Accessibility Service API cho một tính năng: Chạm hai lần để khóa. Tính năng này cho phép Olauncher khóa màn hình khi bạn chạm hai lần vào màn hình chính.\n\nDịch vụ chỉ thấy các lần chạm bên trong Olauncher và chỉ dùng chúng để khóa màn hình. Dịch vụ không xem các ứng dụng khác hay bất cứ nội dung nào bạn nhập.\n\nKhông có dữ liệu nào được thu thập, lưu trữ hay chia sẻ. Không có gì rời khỏi thiết bị của bạn.\n\nNhấn Đồng ý, sau đó bật Olauncher trong phần cài đặt Hỗ trợ tiếp cận của thiết bị.</string>
     <string name="accept">Đồng ý</string>
     <string name="permission">Quyền</string>
     <string name="double_tap_lock">Chạm hai lần để khóa</string>

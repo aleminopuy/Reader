@@ -26,7 +26,6 @@
     <string name="swipe_right_app_disabled">التمرير لليمين معطّل</string>
     <string name="hidden_apps_message">ملاحظة: اضغط على \'Olauncher\' أعلى صفحة الإعدادات هذه للعثور على تطبيقاتك المخفية.\n\nالمزيد من التفاصيل متوفرة في صفحة \"حول\".</string>
     <string name="accessibility_permission">إذن إمكانية الوصول</string>
-    <string name="accessibility_disclosure">يستخدم Olauncher واجهة Accessibility Service API لميزة واحدة فقط: النقر المزدوج للقفل. فهي تتيح لـ Olauncher قفل الشاشة عند النقر المزدوج على الشاشة الرئيسية.\n\nلا ترى الخدمة سوى النقرات داخل Olauncher، ولا تستخدمها إلا لقفل الشاشة. ولا تطّلع على التطبيقات الأخرى أو على أي شيء تكتبه.\n\nلا يتم جمع أي بيانات أو تخزينها أو مشاركتها. لا يغادر أي شيء جهازك.\n\nانقر على «قبول»، ثم شغّل Olauncher في إعدادات «إمكانية الوصول» على جهازك.</string>
     <string name="accept">قبول</string>
     <string name="permission">إذن</string>
     <string name="double_tap_lock">النقر المزدوج للقفل</string>
@@ -98,7 +97,6 @@
         \n\nإنه أيضًا أفضل طريقة لدعم مطوري Olauncher. تحقق من ذلك!</string>
     <string name="wallpaper_message">يقدم Olauncher خلفيات جميلة جديدة يوميًا. امنح شاشتك الرئيسية مظهرًا جديدًا كل يوم، مجانًا!
         \n\nهل ترغب في تجربته؟</string>
-    <string name="accessibility_service_description">إذن إمكانية الوصول مطلوب لتفعيل إيماءة النقر المزدوج للقفل. أي بيانات يحصل عليها Olauncher عبر هذه الخدمة لن تغادر جهازك.</string>
     <string name="support_olauncher_for_free">ادعم Olauncher مجانًا باستخدام رابط الشراكة التابع لشركة Amazon.</string>
     <string name="support_olauncher_message">في كل مرة تشتري فيها شيئًا باستخدام رابطنا، نحصل على عمولة صغيرة. يرجى حفظ الرابط واستخدامه كلما تسوقت عبر الإنترنت.\nشكرًا لك!</string>
     <string name="open">افتح الرابط</string>
