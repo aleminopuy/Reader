@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.appcompat.widget.SearchView
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -15,9 +14,7 @@ import app.olauncher.R
 import app.olauncher.data.GoogleFont
 import app.olauncher.data.Prefs
 import app.olauncher.data.matching
-import app.olauncher.databinding.FragmentFontPickerBinding
 import app.olauncher.helper.AppFont
-import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.showToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,38 +25,24 @@ import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 
 /** Lists the fonts on Google Fonts, each name written in its own font. */
-class FontPickerFragment : BaseFragment() {
-    private var _binding: FragmentFontPickerBinding? = null
-    private val binding get() = _binding!!
+class FontPickerFragment : PickerFragment(R.string.search_fonts) {
+    private val fonts by lazy { AppFont.allFonts(requireContext()) }
+    private lateinit var adapter: FontAdapter
     private var download: Job? = null
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = FragmentFontPickerBinding.inflate(inflater, container, false)
-        return binding.root
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val fonts = AppFont.allFonts(requireContext())
-        val adapter = FontAdapter(viewLifecycleOwner.lifecycleScope, Prefs(requireContext()).fontName, ::pick)
-        adapter.rows = browseRows(fonts)
-        binding.fontList.layoutManager = LinearLayoutManager(requireContext())
-        binding.fontList.adapter = adapter
-        binding.fontSearch.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                binding.fontSearch.hideKeyboard()
-                return true
-            }
-
-            override fun onQueryTextChange(text: String): Boolean {
-                adapter.rows = if (text.isBlank()) browseRows(fonts) else fonts.matching(text).map(FontRow::Google)
-                binding.fontList.scrollToPosition(0)
-                return true
-            }
-        })
+        adapter = FontAdapter(viewLifecycleOwner.lifecycleScope, Prefs(requireContext()).fontName, ::pick)
+        binding.pickerList.layoutManager = LinearLayoutManager(requireContext())
+        binding.pickerList.adapter = adapter
+        onSearch("")
     }
 
-    private fun browseRows(fonts: List<GoogleFont>): List<FontRow> {
+    override fun onSearch(text: String) {
+        adapter.rows = if (text.isEmpty()) browseRows() else fonts.matching(text).map(FontRow::Google)
+    }
+
+    private fun browseRows(): List<FontRow> {
         val byName = fonts.associateBy { it.name }
         return listOf(
             FontRow.BuiltIn("", "Poppins"),
@@ -88,14 +71,8 @@ class FontPickerFragment : BaseFragment() {
     }
 
     private fun restart() {
-        binding.fontSearch.hideKeyboard()
         findNavController().popBackStack()
         requireActivity().recreate()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }
 
@@ -128,7 +105,7 @@ class FontAdapter(
     override fun getItemCount() = rows.size
 
     override fun getItemViewType(position: Int) =
-        if (rows[position] is FontRow.Header) R.layout.item_font_header else R.layout.item_font
+        if (rows[position] is FontRow.Header) R.layout.item_picker_header else R.layout.item_font
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         Holder(LayoutInflater.from(parent.context).inflate(viewType, parent, false) as TextView)

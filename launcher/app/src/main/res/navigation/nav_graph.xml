@@ -25,6 +25,13 @@
             app:popEnterAnim="@anim/fade_enter"
             app:popExitAnim="@anim/fade_exit" />
         <action
+            android:id="@+id/action_mainFragment_to_iconPickerFragment"
+            app:destination="@id/iconPickerFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+        <action
             android:id="@+id/action_mainFragment_to_widgetsFragment"
             app:destination="@id/widgetsFragment"
             app:enterAnim="@anim/slide_in_left"
@@ -37,13 +44,33 @@
         android:id="@+id/widgetsFragment"
         android:name="app.olauncher.ui.WidgetsFragment"
         android:label="WidgetsFragment"
-        tools:layout="@layout/fragment_widgets" />
+        tools:layout="@layout/fragment_widgets">
+        <action
+            android:id="@+id/action_widgetsFragment_to_widgetPickerFragment"
+            app:destination="@id/widgetPickerFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/widgetPickerFragment"
+        android:name="app.olauncher.ui.WidgetPickerFragment"
+        android:label="WidgetPickerFragment"
+        tools:layout="@layout/fragment_picker" />
+
+    <fragment
+        android:id="@+id/iconPickerFragment"
+        android:name="app.olauncher.ui.IconPickerFragment"
+        android:label="IconPickerFragment"
+        tools:layout="@layout/fragment_picker" />
 
     <fragment
         android:id="@+id/fontPickerFragment"
         android:name="app.olauncher.ui.FontPickerFragment"
         android:label="FontPickerFragment"
-        tools:layout="@layout/fragment_font_picker" />
+        tools:layout="@layout/fragment_picker" />
 
     <fragment
         android:id="@+id/appListFragment"

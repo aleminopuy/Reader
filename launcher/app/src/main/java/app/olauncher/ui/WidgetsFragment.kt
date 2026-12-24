@@ -1,16 +1,14 @@
 package app.olauncher.ui
 
 import android.appwidget.AppWidgetHostView
-import android.appwidget.AppWidgetProviderInfo
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -30,7 +28,6 @@ import app.olauncher.helper.canReconfigure
 import app.olauncher.helper.createDialog
 import app.olauncher.helper.createListDialog
 import app.olauncher.helper.dpToPx
-import app.olauncher.helper.showPopupMenu
 
 /** The page to the left of the home screen: a scrolling column of widgets. */
 class WidgetsFragment : BaseFragment() {
@@ -55,7 +52,9 @@ class WidgetsFragment : BaseFragment() {
         widgets = WidgetHelper(requireContext())
         binding.root.onSwipeLeft = { goHome() }
         binding.root.onLongPress = ::onLongPress
-        binding.addWidget.setOnClickListener { pickApp() }
+        binding.addWidget.setOnClickListener {
+            findNavController().navigate(R.id.action_widgetsFragment_to_widgetPickerFragment)
+        }
         viewModel.widgetsChanged.observe(viewLifecycleOwner) { showWidgets() }
         widgets.removeUninstalled()
         showWidgets()
@@ -93,9 +92,7 @@ class WidgetsFragment : BaseFragment() {
             row.forEach { widget ->
                 val view = views[widget.id] ?: widgets.createView(widget)?.also { views[widget.id] = it } ?: return@forEach
                 (view.parent as? ViewGroup)?.removeView(view)
-                // The menu hangs off this frame, as the widget itself doesn't have the launcher's theme
-                val frame = FrameLayout(requireContext()).apply { addView(view) }
-                line.addView(frame, LinearLayout.LayoutParams(0, widget.height.dpToPx(), 1f))
+                line.addView(view, LinearLayout.LayoutParams(0, widget.height.dpToPx(), 1f))
                 tellSize(view)
             }
             if (row.size == 1 && row[0].halfWidth) line.addView(Space(requireContext()), LinearLayout.LayoutParams(0, 1, 1f))
@@ -121,37 +118,40 @@ class WidgetsFragment : BaseFragment() {
 
     private fun onLongPress(x: Int, y: Int): Boolean {
         val bounds = Rect()
-        val (id, view) = views.entries.find { (_, view) -> view.getGlobalVisibleRect(bounds) && bounds.contains(x, y) }
-            ?: return false
-        showWidgetMenu(prefs.widgets.find { it.id == id } ?: return false, view.parent as View)
+        val id = views.entries.find { (_, view) -> view.getGlobalVisibleRect(bounds) && bounds.contains(x, y) }
+            ?.key ?: return false
+        showWidgetMenu(prefs.widgets.find { it.id == id } ?: return false)
         return true
     }
 
-    private fun showWidgetMenu(widget: HomeWidget, view: View) {
+    private fun showWidgetMenu(widget: HomeWidget) {
         val index = prefs.widgets.indexOf(widget)
-        val titles = listOfNotNull(
-            R.string.widget_height,
-            if (widget.halfWidth) R.string.widget_full_width else R.string.widget_half_width,
-            R.string.move_up.takeIf { index > 0 },
-            R.string.move_down.takeIf { index < prefs.widgets.lastIndex },
-            R.string.widget_settings.takeIf { widgets.manager.getAppWidgetInfo(widget.id)?.canReconfigure() == true },
-            R.string.remove,
-        )
-        view.showPopupMenu(
-            configure = { menu -> titles.forEachIndexed { i, title -> menu.add(Menu.NONE, title, i, title) } }
-        ) { item ->
-            when (item.itemId) {
-                R.string.widget_height -> showHeightDialog(widget.id)
-                R.string.widget_full_width, R.string.widget_half_width -> update(widget.id) { it.copy(halfWidth = !it.halfWidth) }
-                R.string.move_up -> save(prefs.widgets.moved(widget.id, -1))
-                R.string.move_down -> save(prefs.widgets.moved(widget.id, 1))
-                R.string.widget_settings -> (requireActivity() as MainActivity).widgetSetup.reconfigure(widget.id)
-                R.string.remove -> {
-                    widgets.remove(widget.id)
-                    showWidgets()
-                }
-            }
+        val info = widgets.manager.getAppWidgetInfo(widget.id) ?: return
+        fun row(@StringRes label: Int, closes: Boolean = true, action: () -> Unit) = DialogRow(getString(label)) {
+            action()
+            closes
         }
+        showDialog(
+            requireContext().createListDialog(
+                widgets.nameOf(info),
+                listOfNotNull(
+                    // Opens another dialog, which closes this one
+                    row(R.string.widget_height, closes = false) { showHeightDialog(widget.id) },
+                    row(if (widget.halfWidth) R.string.widget_full_width else R.string.widget_half_width) {
+                        update(widget.id) { it.copy(halfWidth = !it.halfWidth) }
+                    },
+                    if (index > 0) row(R.string.move_up) { save(prefs.widgets.moved(widget.id, -1)) } else null,
+                    if (index < prefs.widgets.lastIndex) row(R.string.move_down) { save(prefs.widgets.moved(widget.id, 1)) } else null,
+                    if (info.canReconfigure()) row(R.string.widget_settings) {
+                        (requireActivity() as MainActivity).widgetSetup.reconfigure(widget.id)
+                    } else null,
+                    row(R.string.remove) {
+                        widgets.remove(widget.id)
+                        showWidgets()
+                    },
+                )
+            )
+        )
     }
 
     private fun update(id: Int, change: (HomeWidget) -> HomeWidget) =
@@ -176,25 +176,6 @@ class WidgetsFragment : BaseFragment() {
             }.root
         })
     }
-
-    private fun pickApp() {
-        val apps = widgets.available()
-        showDialog(requireContext().createListDialog(getString(R.string.add_widget), apps.map { (app, choices) ->
-            DialogRow(app) {
-                if (choices.size == 1) add(choices[0])
-                else showDialog(requireContext().createListDialog(app, choices.map { info ->
-                    DialogRow(widgets.nameOf(info)) {
-                        add(info)
-                        true
-                    }
-                }))
-                // showDialog has already closed this one if it opened another
-                choices.size == 1
-            }
-        }))
-    }
-
-    private fun add(info: AppWidgetProviderInfo) = (requireActivity() as MainActivity).widgetSetup.add(info)
 
     private fun showDialog(newDialog: OlDialog) {
         dialog?.dismiss()

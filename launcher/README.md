@@ -6,7 +6,7 @@ It's a personal fork of [Olauncher](https://github.com/tanujnotes/Olauncher) v6.
 
 - **Calendar.** What's on now, next and tomorrow, with times, a countdown and the location. Tap an event to open it, or long press to choose which calendars count. Declined and cancelled events are left out.
 - **Folders.** Long press an app in the app list → **Folder**. Folders sit in the list among the apps and open in place. Long press a home screen slot to put a folder there. Search always finds every app, in a folder or not.
-- **Quick launch icons.** One next to each app. Long press to pick the app, change the icon or remove it. Settings has the number to show (0–8).
+- **Quick launch icons.** One next to each app. Long press to pick the app, remove it, or change the icon to any of the 2,200 in the library. Settings has the number to show (0–8).
 - **Widgets.** Swipe right for a scrolling page of them. Long press one to change its height or width, move it or remove it. Switch the page off in settings to open an app with that swipe instead.
 - **Fonts.** Settings → *Font* lists Google Fonts, each name in its own font. The one you pick is downloaded once and kept on the phone.
 - Poppins to start with, a solid black background (can be switched off for a wallpaper), and no rating, sharing or upgrade prompts.

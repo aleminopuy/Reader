@@ -205,6 +205,11 @@
     <string name="system_font">Phone\'s font</string>
     <string name="popular_fonts">Popular</string>
     <string name="all_fonts">All fonts</string>
+    <string name="search_icons">Search icons</string>
+    <string name="all_icons">All icons</string>
+    <string name="no_icons">No icons found</string>
+    <string name="search_widgets">Search widgets</string>
+    <string name="no_widgets">No widgets found</string>
     <string name="search_fonts">Search fonts</string>
     <string name="font_failed">Couldn\'t get that font. Check your connection and try again.</string>
     <string name="widgets_page">Widgets page (swipe right)</string>

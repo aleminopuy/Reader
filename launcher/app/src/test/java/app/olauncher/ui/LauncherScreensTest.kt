@@ -35,8 +35,10 @@ import app.olauncher.data.AppFolder
 import app.olauncher.data.Constants
 import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
+import app.olauncher.data.QuickIconType
 import app.olauncher.data.appFolderKey
 import app.olauncher.helper.AppFont
+import app.olauncher.helper.IconLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -325,10 +327,42 @@ class LauncherScreensTest {
     }
 
     @Test
-    fun `long pressing a quick icon opens its menu`() {
+    fun `a quick icon's menu shows every choice and leads to the icon library`() {
         launch()
-        assertTrue(find<ViewGroup>(R.id.quickIconsLayout).getChildAt(0).performLongClick())
+        assertTrue(find<ViewGroup>(R.id.quickIconsLayout).getChildAt(5).performLongClick())
         settle()
+        val menu = ShadowDialog.getLatestDialog().window!!.decorView
+        save("icon-menu", menu)
+        assertEquals(listOf("All apps", "Choose app", "Change icon", "Remove"), texts(menu))
+        textView("Change icon", menu).performClick()
+        settle()
+        assertEquals(R.id.iconPickerFragment, screen)
+        save("icons")
+
+        val search = find<androidx.appcompat.widget.SearchView>(R.id.pickerSearch)
+        search.setQuery("coffee", false)
+        settle()
+        save("icons-search")
+        find<RecyclerView>(R.id.pickerList).children.first().let(::tap)
+        assertEquals(R.id.mainFragment, screen)
+        assertEquals("coffee", prefs.getQuickIcon(6).icon)
+        assertEquals("the icon doesn't change what it opens", QuickIconType.APPS, prefs.getQuickIcon(6).type)
+        save("home-library-icon")
+    }
+
+    @Test
+    fun `every icon in the library draws inside its square`() {
+        val icons = IconLibrary.all(app)
+        assertTrue(icons.size > 2000)
+        QuickIconType.entries.forEach { type -> assertTrue(type.name, icons.any { it.name == type.libraryName }) }
+        val bounds = android.graphics.RectF()
+        val bad = icons.filter { icon ->
+            val path = android.graphics.Path()
+            icon.paths.forEach { path.addPath(androidx.core.graphics.PathParser.createPathFromPathData(it)) }
+            path.computeBounds(bounds, true)
+            path.isEmpty || !android.graphics.RectF(-0.5f, -0.5f, 24.5f, 24.5f).contains(bounds)
+        }
+        assertEquals(emptyList<String>(), bad.map { it.name })
     }
 
     @Test
@@ -360,13 +394,13 @@ class LauncherScreensTest {
         settle()
     }
 
-    private fun fontRows() = (find<RecyclerView>(R.id.fontList).adapter as FontAdapter).rows
+    private fun fontRows() = (find<RecyclerView>(R.id.pickerList).adapter as FontAdapter).rows
 
     private fun tapFont(name: String) {
-        find<androidx.appcompat.widget.SearchView>(R.id.fontSearch).setQuery(name, false)
+        find<androidx.appcompat.widget.SearchView>(R.id.pickerSearch).setQuery(name, false)
         settle()
         assertEquals(name, (fontRows()[0] as FontRow.Google).font.name)
-        find<RecyclerView>(R.id.fontList).findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+        find<RecyclerView>(R.id.pickerList).findViewHolderForAdapterPosition(0)!!.itemView.performClick()
         settle()
     }
 
@@ -440,6 +474,7 @@ class LauncherScreensTest {
     private fun centerY(view: View) = IntArray(2).also(view::getLocationOnScreen)[1] + view.height / 2
 
     private fun installWidget(name: String, width: Int, height: Int, setup: Boolean = false) {
+        val widgetLabel = "$name widget"
         shadowOf(android.appwidget.AppWidgetManager.getInstance(app)).addInstalledProvidersForProfile(
             user,
             android.appwidget.AppWidgetProviderInfo().apply {
@@ -453,6 +488,7 @@ class LauncherScreensTest {
                 ReflectionHelpers.setField(this, "providerInfo", ActivityInfo().apply {
                     packageName = packageOf(name)
                     this.name = "Widget"
+                    nonLocalizedLabel = widgetLabel
                     applicationInfo = ApplicationInfo().also { it.packageName = packageName; it.uid = Process.myUid() }
                 })
             }
@@ -468,6 +504,26 @@ class LauncherScreensTest {
         for (i in 1..5) send(android.view.MotionEvent.ACTION_MOVE, fromX + (toX - fromX) * i / 5, i * 12L)
         send(android.view.MotionEvent.ACTION_UP, toX, 64)
         settle()
+    }
+
+    private fun textView(text: String, root: View = activity.window.decorView): TextView {
+        fun search(view: View): TextView? = when {
+            view is TextView && view.text.toString() == text -> view
+            view is ViewGroup -> view.children.firstNotNullOfOrNull(::search)
+            else -> null
+        }
+        return search(root) ?: throw AssertionError("No $text in ${texts(root)}")
+    }
+
+    /** Touches the screen at the middle of [view], rather than telling the view it was clicked. */
+    private fun tap(view: View) {
+        val at = IntArray(2).also(view::getLocationInWindow)
+        val time = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+            android.view.MotionEvent.obtain(time, time + 50L * action, action, at[0] + view.width / 2f, at[1] + view.height / 2f, 0)
+                .also { activity.window.decorView.dispatchTouchEvent(it) }.recycle()
+            settle()
+        }
     }
 
     private val screen get() = activity.findNavController(R.id.nav_host_fragment).currentDestination?.id
@@ -503,17 +559,9 @@ class LauncherScreensTest {
         swipe(100f, 600f)
         find<View>(R.id.addWidget).performClick()
         settle()
-        val dialog = ShadowDialog.getLatestDialog()
-        save("widgets-add", dialog.window!!.decorView)
-        val rows = texts(dialog.window!!.decorView)
-        assertTrue(rows.toString(), rows.any { "agenda" in it } && rows.any { "weather" in it })
-        fun row(view: View): View? = when {
-            view is TextView && "agenda" in view.text -> view
-            view is ViewGroup -> view.children.firstNotNullOfOrNull(::row)
-            else -> null
-        }
-        row(dialog.window!!.decorView)!!.performClick()
-        settle()
+        assertEquals(R.id.widgetPickerFragment, screen)
+        save("widgets-add")
+        tap(textView("Agenda widget"))
         val ask = shadowOf(activity).nextStartedActivityForResult
         assertEquals(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND, ask.intent.action)
 
@@ -571,6 +619,16 @@ class LauncherScreensTest {
         assertEquals(left.width, right.width)
         assertEquals("a lone one keeps its size", left.width, (lines.getChildAt(1) as ViewGroup).getChildAt(0).width)
         save("widgets")
+
+        val at = IntArray(2).also(right::getLocationOnScreen)
+        assertTrue(find<app.olauncher.listener.PageGestureLayout>(R.id.widgetsPageRoot).onLongPress(at[0] + 20, at[1] + 20))
+        settle()
+        val menu = ShadowDialog.getLatestDialog().window!!.decorView
+        save("widget-menu", menu)
+        assertEquals(listOf("Weather widget", "Height", "Full width", "Move up", "Move down", "Remove"), texts(menu))
+        textView("Remove", menu).performClick()
+        settle()
+        assertEquals(listOf(1, 3), prefs.widgets.map { it.id })
     }
 
     @Test

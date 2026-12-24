@@ -13,6 +13,7 @@ import android.os.UserManager
 import app.olauncher.R
 import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
+import kotlin.math.ceil
 
 private const val WIDGET_HOST_ID = 1024
 
@@ -46,6 +47,14 @@ class WidgetHelper(context: Context) {
     }
 
     fun nameOf(info: AppWidgetProviderInfo): String = info.loadLabel(context.packageManager).orEmpty()
+
+    /** In home screen cells, which is how Android describes widget sizes: "4 × 2". */
+    fun sizeOf(info: AppWidgetProviderInfo): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && info.targetCellWidth > 0 && info.targetCellHeight > 0)
+            return "${info.targetCellWidth} × ${info.targetCellHeight}"
+        fun cells(px: Int) = ceil((px / context.resources.displayMetrics.density + 30) / 70).toInt().coerceAtLeast(1)
+        return "${cells(info.minWidth)} × ${cells(info.minHeight)}"
+    }
 
     private fun appName(packageName: String): String = with(context.packageManager) {
         runCatching { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }.getOrDefault(packageName)

@@ -14,7 +14,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
-import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -23,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.core.view.children
@@ -67,9 +67,9 @@ import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCalendarEvent
 import app.olauncher.helper.openCameraApp
 import app.olauncher.helper.openDialerApp
+import app.olauncher.helper.drawable
 import app.olauncher.helper.openQuickIconDefault
 import app.olauncher.helper.setPlainWallpaperByTheme
-import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
 import app.olauncher.listener.ViewSwipeTouchListener
@@ -681,20 +681,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         for (slot in 1..prefs.quickIconsNum) {
             val quickIcon = prefs.getQuickIcon(slot)
             val view = ItemQuickIconBinding.inflate(layoutInflater, layout, true).root
-            view.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, quickIcon.type.icon, 0)
+            view.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, quickIcon.drawable(requireContext()), null)
             view.contentDescription = quickIcon.appName.ifEmpty { getString(quickIcon.type.label) }
             view.setOnTouchListener(
                 getViewSwipeTouchListener(
                     requireContext(),
                     view,
                     onTap = { openQuickIcon(slot) },
-                    onLongPress = { showQuickIconMenu(it, slot) },
+                    onLongPress = { showQuickIconMenu(slot) },
                 )
             )
             // For d-pad, keyboard and TalkBack; touch is consumed by the listener above
             view.setOnClickListener { openQuickIcon(slot) }
             view.setOnLongClickListener {
-                showQuickIconMenu(it, slot)
+                showQuickIconMenu(slot)
                 true
             }
         }
@@ -730,37 +730,30 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun showQuickIconMenu(anchor: View, slot: Int) {
+    private fun showQuickIconMenu(slot: Int) {
         val quickIcon = prefs.getQuickIcon(slot)
-        anchor.showPopupMenu(
-            configure = { menu ->
-                menu.add(Menu.NONE, R.string.choose_app, 0, R.string.choose_app)
-                if (quickIcon.hasApp) menu.add(Menu.NONE, R.string.use_default_app, 1, R.string.use_default_app)
-                menu.add(Menu.NONE, R.string.change_icon, 2, R.string.change_icon)
-                menu.add(Menu.NONE, R.string.remove, 3, R.string.remove)
-            }
-        ) { item ->
-            when (item.itemId) {
-                R.string.choose_app -> showAppList(Constants.FLAG_SET_QUICK_ICON_1 + slot - 1, includeHiddenApps = true)
-                R.string.use_default_app -> updateQuickIcon(slot, QuickIcon(quickIcon.type))
-                R.string.change_icon -> showIconTypeMenu(anchor, slot)
-                R.string.remove -> {
-                    prefs.removeQuickIcon(slot)
-                    populateQuickIcons()
-                }
-            }
+        fun row(@StringRes label: Int, action: () -> Unit) = DialogRow(getString(label)) {
+            action()
+            true
         }
-    }
-
-    private fun showIconTypeMenu(anchor: View, slot: Int) {
-        anchor.showPopupMenu(
-            showIcons = true,
-            configure = { menu ->
-                QuickIconType.entries.forEach { menu.add(Menu.NONE, it.ordinal, it.ordinal, it.label).setIcon(it.icon) }
-            }
-        ) { item ->
-            updateQuickIcon(slot, prefs.getQuickIcon(slot).copy(type = QuickIconType.entries[item.itemId]))
-        }
+        showDialog(
+            requireContext().createListDialog(
+                quickIcon.appName.ifEmpty { getString(quickIcon.type.label) },
+                listOfNotNull(
+                    row(R.string.choose_app) { showAppList(Constants.FLAG_SET_QUICK_ICON_1 + slot - 1, includeHiddenApps = true) },
+                    if (quickIcon.hasApp) row(R.string.use_default_app) {
+                        updateQuickIcon(slot, QuickIcon(quickIcon.type, icon = quickIcon.icon))
+                    } else null,
+                    row(R.string.change_icon) {
+                        findNavController().navigate(R.id.action_mainFragment_to_iconPickerFragment, IconPickerFragment.arguments(slot))
+                    },
+                    row(R.string.remove) {
+                        prefs.removeQuickIcon(slot)
+                        populateQuickIcons()
+                    },
+                )
+            )
+        )
     }
 
     private fun updateQuickIcon(slot: Int, quickIcon: QuickIcon) {
