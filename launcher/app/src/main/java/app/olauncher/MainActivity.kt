@@ -37,6 +37,7 @@ import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.resetLauncherViaFakeActivity
 import app.olauncher.helper.setPlainWallpaper
+import app.olauncher.helper.withTheme
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.helper.showMessageDialog
 import app.olauncher.helper.MyAccessibilityService
@@ -69,9 +70,17 @@ class MainActivity : AppCompatActivity() {
 //            super.onBackPressed()
 //    }
 
+    /** Dark or light, as in [Configuration.uiMode]. */
+    private var startedInTheme = 0
+
     override fun attachBaseContext(context: Context) {
+        val prefs = Prefs(context)
         val newConfig = Configuration(context.resources.configuration)
-        newConfig.fontScale = Prefs(context).textSizeScale
+        newConfig.fontScale = prefs.textSizeScale
+        // Android goes back to this configuration whenever it refreshes the app, so the theme has to be right from the start
+        AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
+        newConfig.uiMode = newConfig.uiMode.withTheme(prefs.appTheme)
+        startedInTheme = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
         applyOverrideConfiguration(newConfig)
         super.attachBaseContext(context)
     }
@@ -206,7 +215,9 @@ class MainActivity : AppCompatActivity() {
             setPlainWallpaper()
             viewModel.setWallpaperWorker()
             recreate()
-        }
+        } else if (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM &&
+            applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != startedInTheme
+        ) recreate()
     }
 
     private fun initObservers(viewModel: MainViewModel) {

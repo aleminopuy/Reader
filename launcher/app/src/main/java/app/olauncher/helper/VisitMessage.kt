@@ -11,7 +11,6 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatDelegate
 import app.olauncher.R
 import app.olauncher.data.Prefs
 import app.olauncher.data.limitLabel
@@ -45,12 +44,7 @@ fun Context.createVisitMessage(prefs: Prefs, app: String, minutes: Int, onAnswer
     val themed = ContextThemeWrapper(this, R.style.AppTheme)
     themed.applyOverrideConfiguration(Configuration(resources.configuration).apply {
         fontScale = prefs.textSizeScale
-        val night = when (prefs.appTheme) {
-            AppCompatDelegate.MODE_NIGHT_YES -> Configuration.UI_MODE_NIGHT_YES
-            AppCompatDelegate.MODE_NIGHT_NO -> Configuration.UI_MODE_NIGHT_NO
-            else -> uiMode and Configuration.UI_MODE_NIGHT_MASK
-        }
-        uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
+        uiMode = uiMode.withTheme(prefs.appTheme)
     })
     if (prefs.boldFont) themed.theme.applyStyle(R.style.BoldFontOverlay, true)
 

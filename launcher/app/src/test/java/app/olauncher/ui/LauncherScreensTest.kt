@@ -108,6 +108,12 @@ class LauncherScreensTest {
         Robolectric.buildContentProvider(FakeCalendar::class.java).create("com.android.calendar")
     }
 
+    /** Left open, a screen would bring its own theme into the next test. */
+    @org.junit.After
+    fun closeScreen() {
+        if (::controller.isInitialized && !activity.isDestroyed) controller.close()
+    }
+
     @org.junit.After
     fun restoreFonts() {
         AppFont.fetch = realFetch
@@ -134,6 +140,7 @@ class LauncherScreensTest {
     private fun allowCalendar() = shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR)
 
     private fun launch() {
+        closeScreen()
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         settle()
     }
@@ -1088,6 +1095,52 @@ class LauncherScreensTest {
         scroll.scrollTo(0, 100_000)
         settle()
         save("settings-limits")
+    }
+
+    /** What Android does when something about the phone changes, such as its font size or language. */
+    private fun refreshResources() {
+        val manager = ReflectionHelpers.callStaticMethod<Any>(Class.forName("android.app.ResourcesManager"), "getInstance")
+        val config = android.content.res.Configuration(app.resources.configuration).apply { fontScale += 0.1f }
+        ReflectionHelpers.callInstanceMethod<Any>(
+            manager, "applyConfigurationToResourcesLocked",
+            ClassParameter.from(android.content.res.Configuration::class.java, config),
+            ClassParameter.from(Class.forName("android.content.res.CompatibilityInfo"), null),
+        )
+    }
+
+    private fun textColor() = android.util.TypedValue().also { activity.theme.resolveAttribute(R.attr.primaryColor, it, true) }.data
+
+    @Test
+    fun `the dark theme stays when Android refreshes the app on a phone in light mode`() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+notnight")
+        launch()
+        assertEquals("dark to begin with", android.graphics.Color.WHITE, textColor())
+        refreshResources()
+        assertEquals(android.graphics.Color.WHITE, textColor())
+        assertEquals(android.graphics.Color.BLACK, activity.getColor(R.color.home_background))
+    }
+
+    @Test
+    fun `the light theme stays on a phone in dark mode`() {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+night")
+        prefs.appTheme = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+        launch()
+        refreshResources()
+        assertEquals(android.graphics.Color.BLACK, textColor())
+        assertEquals(0xFFFAFAFA.toInt(), activity.getColor(R.color.home_background))
+    }
+
+    @Test
+    fun `the phone's theme is followed when that's the choice`() {
+        prefs.appTheme = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        org.robolectric.RuntimeEnvironment.setQualifiers("+notnight")
+        launch()
+        assertEquals(android.graphics.Color.BLACK, textColor())
+        controller.pause().stop().destroy()
+        org.robolectric.RuntimeEnvironment.setQualifiers("+night")
+        launch()
+        refreshResources()
+        assertEquals(android.graphics.Color.WHITE, textColor())
     }
 
     @Test
