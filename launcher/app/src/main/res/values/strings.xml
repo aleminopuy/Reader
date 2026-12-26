@@ -1,0 +1,313 @@
+<resources>
+    <string name="app_name" translatable="false">Inkling</string>
+    <string name="github" translatable="false">Github</string>
+    <string name="lock_layout_description" translatable="false">lock layout description to be used a unique id to lock screen</string>
+    <!-- Home button for recents feature disabled -->
+    <!-- <string name="recents_layout_description" translatable="false">recents layout description to be used a unique id to show recent apps</string> -->
+    <string name="olauncher_pro" translatable="false">Olauncher Pro</string>
+    <string name="digital_minimalism" translatable="false"><u>Digital Minimalism</u></string>
+    <string name="new_app_note_safe" translatable="false"><u>Note to Self</u>\n<sub><small>(Ad-Free)</small></sub></string>
+    <string name="new_app_minimal_todo_lists" translatable="false"><u>Minimal Todo Lists</u>\n<sub><small>(Ad-Free)</small></sub></string>
+    <string name="day_battery" formatted="false" translatable="false">%s %d%%</string>
+    <string name="tag_0" translatable="false">0</string>
+    <string name="tag_1" translatable="false">1</string>
+    <string name="tag_2" translatable="false">2</string>
+    <string name="tag_3" translatable="false">3</string>
+    <string name="tag_4" translatable="false">4</string>
+    <string name="tag_5" translatable="false">5</string>
+    <string name="tag_6" translatable="false">6</string>
+    <string name="tag_7" translatable="false">7</string>
+    <string name="tag_8" translatable="false">8</string>
+    <string name="time_spent_min" translatable="false"><b>%1$sm</b></string>
+    <string name="time_spent_hour" translatable="false">%1$sh %2$sm</string>
+
+    <string name="x_twitter" translatable="false">X/Twitter</string>
+    <string name="instagram" translatable="false">Instagram</string>
+
+    <string name="app">App</string>
+    <string name="set_as_default_launcher">Set as default launcher</string>
+    <string name="set_as_default_launcher_u"><u>Set as default launcher</u></string>
+    <string name="set_as_default_launcher_first">Set Olauncher default first</string>
+    <string name="app_text_color">Text color</string>
+    <string name="double_tap_to_lock_screen">Double tap to lock</string>
+    <string name="home_button_show_recents">Home button for recents</string>
+    <string name="admin_permission_message">Olauncher promises to use the accessibility permission responsibly. Olauncher does not collect or share any data.</string>
+    <string name="about">About</string>
+    <string name="off">Off</string>
+    <string name="on">On</string>
+    <string name="black">Black</string>
+    <string name="white">White</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="keep_current">Keep current</string>
+    <string name="theme_wallpaper_message">Keep your current wallpaper, or switch to a plain one that matches the new theme?</string>
+    <string name="change_default_launcher">Change default launcher</string>
+    <string name="privacy">Privacy</string>
+    <string name="share">Share</string>
+    <string name="share_now">Share now</string>
+    <string name="rate">Rate</string>
+    <string name="rate_now">Rate now</string>
+    <string name="follow">Follow</string>
+    <string name="email">Email</string>
+    <string name="donate">Donate</string>
+    <string name="swipe_up_for_apps">1. Swipe up for all apps\n2. Long press anywhere for settings</string>
+    <string name="apps_on_home_screen">Apps on home screen</string>
+    <string name="daily_wallpaper_update">Daily new wallpaper</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="center">Center</string>
+    <string name="home_layout_alignment">App alignment</string>
+    <string name="swipe_left_app">Swipe left app</string>
+    <string name="swipe_right_app">Swipe right app</string>
+    <string name="_0">0</string>
+    <string name="_1">1</string>
+    <string name="_2">2</string>
+    <string name="_3">3</string>
+    <string name="_4">4</string>
+    <string name="_5">5</string>
+    <string name="_6">6</string>
+    <string name="_7">7</string>
+    <string name="_8">8</string>
+    <string name="app_drawer_tips">Tip: Start typing an app name to auto-launch it</string>
+    <string name="okay">Okay</string>
+    <string name="cool">Cool!</string>
+    <string name="auto_show_keyboard">Auto show keyboard</string>
+    <string name="hide">Hide</string>
+    <string name="status_bar">Status bar on top</string>
+    <string name="rename">Rename</string>
+    <string name="show_date_time">Show date time</string>
+    <string name="appearance">Appearance</string>
+    <string name="gestures">Gestures</string>
+    <string name="theme_mode">Theme mode</string>
+    <string name="system_default">System</string>
+    <string name="dark">Dark</string>
+    <string name="light">Light</string>
+    <string name="welcome_to_olauncher_settings">Welcome to the settings!
+        \n\nRemember, if you have any questions, our About page has the answer.</string>
+    <string name="rate_us_message">Hi, you won\'t see this message again.
+        \n\nIf you\'re finding Olauncher useful, could you please leave a 5-star review? It\'ll mean the world to us. Thank you!</string>
+    <string name="share_message">We need your help! We believe everyone should know about Olauncher and its benefits, but we can\'t do it alone.
+        \n\nCould you please share Olauncher with your friends, family, and followers? Thank you for your support! ❤</string>
+    <!--    <string name="share_message">Your monthly reminder - you should use your phone, not the other way round. Stay strong. You\'re doing great!-->
+    <!--         \n\nIf you have a moment to spare, could you please share Olauncher with others? Olauncher needs people. More importantly, people need Olauncher.</string>-->
+    <string name="keyboard_message">Hi, keyboard is the fastest way to find and launch apps in Olauncher. Can we request you to keep this On for a few more days and then decide?
+        \n\nThe choice is always yours.</string>
+    <string name="digital_wellbeing_message">If you want to set time limits for certain apps, Digital Wellbeing feature of Android can help you do it.           Please search for Digital Wellbeing in your phone settings and enable it.</string>
+    <string name="app_usage_message">To show/hide your screen time on the home screen, please allow or disallow the app usage permission.
+        \n\nNote: No app usage data is collected. Everything is processed on your device.</string>
+    <string name="pro_message">Olauncher also has a pro version called Pro Launcher. It has extra features like weather, widgets, fonts, folders, AMOLED wallpapers, and so on.
+        \n\nIt\'s also the best way to support the developers of Olauncher. Check it out!</string>
+    <string name="wallpaper_message">Olauncher offers beautiful new wallpapers daily. Give your homescreen a fresh new look every day, for free!
+        \n\nWant to try it?</string>
+    <string name="accessibility_service_description">Lets Inkling lock the screen when you double tap the home screen, and step in when a time limit you set for an app is up. It only sees Inkling and the apps you set a limit for, and nothing leaves your phone.</string>
+    <string name="support_olauncher_for_free">Support Olauncher for free by using our Amazon affiliate link.</string>
+    <string name="support_olauncher_message">Every time you buy something using our link, we get a small commission. Please save the link and use it whenever you shop online.\nThank you!</string>
+    <string name="open">Open link</string>
+    <string name="copy">Copy</string>
+    <string name="close">Close</string>
+    <string name="not_now">Not now</string>
+    <string name="public_roadmap">Olauncher public roadmap</string>
+    <string name="roadmap">Roadmap</string>
+    <string name="date">Date</string>
+    <string name="date_only">Date only</string>
+    <string name="bottom_on">Bottom: On</string>
+    <string name="bottom_off">Bottom: Off</string>
+    <string name="please_set_olauncher_as_default_first">Please set Olauncher as default first</string>
+    <string name="affiliate">Affiliate</string>
+    <string name="tip_start_typing_for_rename">Tip: Start typing for app RENAME option</string>
+    <string name="hidden_apps_message">Note: Tap on \'Olauncher\' at the top of this Settings page to find your hidden apps.\n\nMore details available in our About page.</string>
+    <string name="accessibility_permission">Accessibility permission</string>
+    <string name="accessibility_disclosure">Inkling uses the Accessibility Service API to lock your screen when you double tap the home screen, and to step in when a time limit you set for an app is up.
+    \n\nIt only sees Inkling and the apps you set a limit for. It never looks at what they show or anything you type.
+    \n\nNo data is collected, stored or shared. Nothing leaves your device.
+    \n\nTap Accept, then turn on Inkling in your device\'s Accessibility settings.</string>
+    <string name="accept">Accept</string>
+    <string name="permission">Permission</string>
+    <string name="double_tap_lock">Double tap to lock</string>
+    <string name="enable">Enable</string>
+    <string name="disable">Disable</string>
+    <string name="not_working"><u>Not working?</u></string>
+    <string name="info">Info</string>
+    <string name="delete">Uninstall</string>
+    <string name="remove">Remove</string>
+    <string name="text_size">Text size</string>
+    <string name="bold_font">Bold font</string>
+    <string name="enabled">Enabled</string>
+    <string name="disabled">Disabled</string>
+    <string name="please_turn_on_double_tap_to_unlock">Please turn on double tap to lock</string>
+    <string name="launcher_failed_to_lock_device">Olauncher failed to lock device.\nPlease check your app settings.</string>
+    <string name="long_press_to_select_app">Long press to select app</string>
+    <string name="unable_to_open_app">Unable to open app</string>
+    <string name="unable_to_open_app_info">Unable to open app info</string>
+    <string name="copied">Copied</string>
+    <string name="system_app_cannot_delete">System app, cannot delete</string>
+    <string name="type_a_new_app_name_first">Type a new app name first</string>
+    <string name="app_not_found">App not found</string>
+    <string name="unable_to_launch_app">Unable to launch app</string>
+    <string name="search_for_Launcher_or_home_app">Search for Launcher or Home app</string>
+    <string name="swipe_left_app_enabled">Swipe left app enabled</string>
+    <string name="swipe_right_app_enabled">Swipe right app enabled</string>
+    <string name="swipe_left_app_disabled">Swipe left app disabled</string>
+    <string name="swipe_right_app_disabled">Swipe right app disabled</string>
+    <string name="your_wallpaper_will_update_shortly">Your wallpaper will update shortly</string>
+    <string name="olauncher_is_not_default_launcher">Olauncher is not default. Wallpaper update will fail.</string>
+    <string name="long_press_to_enable">Long press to enable</string>
+    <string name="no_hidden_apps">No hidden apps</string>
+    <string name="hidden_apps">Hidden apps</string>
+    <string name="adapter_show">Show</string>
+    <string name="adapter_hide">Hide</string>
+    <string name="are_you_using_your_phone_or_is_your_phone_using_you">Are you using your phone, or is your phone using you?</string>
+    <string name="about_olauncher">About and FAQs</string>
+    <string name="screen_time">Screen time</string>
+    <string name="learn_more">Learn more</string>
+    <string name="did_you_know">Did you know?</string>
+    <string name="leave_a_review">Leave a review</string>
+    <string name="review_message">Olauncher is free and always will be. It has no ads, collects no data, and reduces your screen time, resulting in a healthier life.
+        \n\nWe hope you enjoy it. Tell us what you think.</string>
+    <string name="alignment_changed">Alignment changed ✅</string>
+    <string name="home_screen">Home screen</string>
+    <string name="hey">Hey</string>
+    <string name="more_features">More features…</string>
+    <string name="new_year_wish">Here\'s to a year better than any before. Happy new year!</string>
+    <string name="new_year_wish_1">It doesn’t matter how January went. You still have the rest of the year to do better than ever.</string>
+    <string name="cheers">Cheers!</string>
+    <string name="notification_bar">Notification bar</string>
+    <string name="private_space">Private space</string>
+    <string name="invalid_pin_request">Invalid pin request</string>
+    <string name="widgets_not_supported">To add widgets, swipe right on the home screen</string>
+    <string name="pin_action_not_supported">This pin action is not supported</string>
+    <string name="shortcut_pinned">Shortcut added</string>
+    <string name="shortcut_pin_failed">Could not add shortcut</string>
+    <string name="invalid_shortcut">Invalid shortcut</string>
+    <string name="shortcut_not_found">Shortcut not found</string>
+    <string name="unable_to_open_shortcut">Unable to open shortcut</string>
+
+    <!-- Folders -->
+    <string name="folder">Folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="new_folder">New folder…</string>
+    <string name="remove_from_folder">Remove from %s</string>
+
+    <!-- Calendar -->
+    <string name="calendar_events">Calendar events</string>
+    <string name="calendars">Calendars</string>
+    <string name="show_calendar_events">Show calendar events</string>
+    <string name="untitled_event">Untitled event</string>
+    <string name="event_now">Now. %s</string>
+    <string name="event_in_minutes">in %d min</string>
+    <string name="event_until">until %s</string>
+    <string name="online">Online</string>
+    <string name="all">All</string>
+    <string name="some">Some</string>
+
+    <!-- Quick launch icons -->
+    <string name="quick_launch_icons">Quick launch icons</string>
+    <string name="font">Font</string>
+    <string name="system_font">Phone\'s font</string>
+    <string name="popular_fonts">Popular</string>
+    <string name="all_fonts">All fonts</string>
+    <string name="join">Join</string>
+    <string name="pause_apps">Pause before opening</string>
+    <string name="pause_explained">These apps wait a few seconds before they open</string>
+    <string name="pause_question">Do you want to open this now?</string>
+    <string name="open_app">Open</string>
+    <string name="open_in">Open in %d</string>
+    <string name="not_used_today">You haven’t used it today.</string>
+    <string name="time_spent_today">You’ve spent %s here today.</string>
+    <string name="restricted_setting">If Android says the setting is restricted, tap App info here, then the three dots at the top right, then Allow restricted settings. Then come back and try again.</string>
+    <string name="time_limits">Time limits</string>
+    <string name="limits_explained">How long you can use an app per day, and at a time</string>
+    <string name="limits_from_here">For now, daily limits only work when you open apps from Inkling, and limits at a time don’t work. Tap here to fix that.</string>
+    <string name="limits_access_message">To step in while you’re using an app, Inkling needs accessibility access. It only sees Inkling and the apps you set a limit for, never looks at what they show or what you type, and nothing leaves your phone.</string>
+    <string name="per_day">Per day</string>
+    <string name="at_a_time">At a time</string>
+    <string name="limit_per_day">Per day: %s</string>
+    <string name="limit_at_a_time">At a time: %s</string>
+    <string name="limit_a_day">%s a day</string>
+    <string name="limit_a_time">%s at a time</string>
+    <string name="visit_time">You’ve been here for %s.</string>
+    <string name="one_more_minute">1 more minute</string>
+    <string name="ignore_this_time">Ignore this time</string>
+    <string name="ignore_in">Ignore this time (%d)</string>
+    <string name="no_limit">No limit</string>
+    <string name="time_is_up">You’ve used your %s for today.</string>
+    <string name="extra_time">%d more minutes</string>
+    <string name="app_use_access_message">To know how long you use apps, Inkling needs usage access. Nothing leaves your phone.</string>
+    <string name="distracting_time">Distracting apps time</string>
+    <string name="distracting">%s distracting</string>
+    <string name="no_distracting_apps">Pause or limit some apps under Apps, and their time is added up here</string>
+    <string name="notification_dots">Notification dots</string>
+    <string name="dots_explained">These apps get a dot when a notification is waiting</string>
+    <string name="notification_waiting">%s, notification waiting</string>
+    <string name="notification_access_message">To see which apps have a notification waiting, Inkling needs notification access. It only looks at which app each one is from, not what it says, and nothing leaves your phone.</string>
+    <string name="app_info">App info</string>
+    <string name="search_apps">Search apps</string>
+    <string name="search_contacts">Contacts in search</string>
+    <string name="search_contacts_too">Search contacts too</string>
+    <string name="search_web_for">Search the web for “%s”</string>
+    <string name="call">Call</string>
+    <string name="send_text">Text</string>
+    <string name="open_contact">Open contact</string>
+    <string name="copied_text">Copied %s</string>
+    <string name="quick_note">Quick note</string>
+    <string name="note_hint">What’s on your mind?</string>
+    <string name="send">Send</string>
+    <string name="send_to">To %s</string>
+    <string name="send_notes_to">Send notes to</string>
+    <string name="double_tap">Double tap</string>
+    <string name="double_tap_not_lock">Double tap (instead of locking)</string>
+    <string name="swipe_left">Swipe left</string>
+    <string name="apps_section">Apps</string>
+    <string name="backup_section">Backup</string>
+    <string name="back_up">Back up settings</string>
+    <string name="restore">Restore settings</string>
+    <string name="save_file">Save file</string>
+    <string name="choose_file">Choose file</string>
+    <string name="restore_message">This replaces your current settings. On a new phone, install your apps first, as home screen spots for missing apps are cleared.\n\nWidgets, calendar choices and permissions aren’t in a backup.</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_not_saved">Couldn’t save the backup</string>
+    <string name="backup_restored">Settings restored</string>
+    <string name="not_a_backup">That file isn’t an Inkling backup</string>
+    <string name="search_icons">Search icons</string>
+    <string name="all_icons">All icons</string>
+    <string name="no_icons">No icons found</string>
+    <string name="search_widgets">Search widgets</string>
+    <string name="no_widgets">No widgets found</string>
+    <string name="search_fonts">Search fonts</string>
+    <string name="font_failed">Couldn\'t get that font. Check your connection and try again.</string>
+    <string name="widgets_page">Widgets page (swipe right)</string>
+    <string name="widgets_empty">No widgets yet</string>
+    <string name="add_widget">Add widget</string>
+    <string name="widget_failed">Couldn\'t add that widget</string>
+    <string name="widget_height">Height</string>
+    <string name="widget_half_width">Half width</string>
+    <string name="widget_full_width">Full width</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="solid_background">Solid background</string>
+    <string name="choose_app">Choose app</string>
+    <string name="use_default_app">Use default app</string>
+    <string name="change_icon">Change icon</string>
+    <string name="long_press_to_choose_app">Long press to choose an app</string>
+    <string name="quick_search">Search</string>
+    <string name="quick_gallery">Gallery</string>
+    <string name="quick_camera">Camera</string>
+    <string name="quick_messages">Messages</string>
+    <string name="quick_phone">Phone</string>
+    <string name="quick_apps">All apps</string>
+    <string name="quick_mail">Mail</string>
+    <string name="quick_maps">Maps</string>
+    <string name="quick_music">Music</string>
+    <string name="quick_browser">Browser</string>
+    <string name="quick_calendar">Calendar</string>
+    <string name="quick_clock">Clock</string>
+    <string name="quick_settings">Settings</string>
+    <string name="quick_podcast">Podcasts</string>
+    <string name="quick_notes">Notes</string>
+    <string name="quick_tasks">Tasks</string>
+    <string name="quick_wallet">Wallet</string>
+    <string name="quick_home">Home</string>
+    <string name="quick_sparkles">Sparkles</string>
+    <string name="quick_star">Star</string>
+    <string name="quick_heart">Heart</string>
+</resources>
