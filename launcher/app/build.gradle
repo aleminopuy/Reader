@@ -18,8 +18,8 @@ android {
         applicationId "app.minimal.launcher"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 7
-        versionName "1.5.1"
+        versionCode 8
+        versionName "1.6"
 
         resourceConfigurations += ["en", "ar", "cs", "da", "de", "el", "es-rES", "es-rUS", "fa", "fi", "fr", "iw", "hi", "hr", "hu", "in", "it", "ja", "ko", "nb", "nl", "pl", "pt-rBR", "ro", "ru-rRU", "sv", "th", "tr", "uk", "vi", "zh", "zh-rTW"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

@@ -33,6 +33,7 @@ It installs next to the original Olauncher and needs Android 8 or newer.
 | Swipe left | Open an app you choose (camera at first) |
 | Long press an empty area | Open settings |
 | Long press an app, icon, event or widget | Change it |
+| Long press an app or icon, then drag it up or down | Move it |
 
 ## Building
 

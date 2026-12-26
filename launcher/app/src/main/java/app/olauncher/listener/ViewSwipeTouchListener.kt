@@ -6,6 +6,7 @@ import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
+import android.view.ViewConfiguration
 import app.olauncher.data.Constants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -19,12 +20,55 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
     private var longPressOn = false
     private val gestureDetector: GestureDetector
 
+    // Held by a long press: moving the finger drags it, and letting go without that is a long click
+    private var held: RowDrag? = null
+    private var isDragging = false
+    private var heldAtY = 0f
+    private var lastY = 0f
+    private val touchSlop = ViewConfiguration.get(v.context).scaledTouchSlop
+
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
         when (motionEvent.action) {
             MotionEvent.ACTION_DOWN -> view.isPressed = true
-            MotionEvent.ACTION_UP -> view.isPressed = false
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.isPressed = false
         }
-        return gestureDetector.onTouchEvent(motionEvent)
+        val drag = held
+        if (drag == null || motionEvent.actionMasked == MotionEvent.ACTION_DOWN) {
+            lastY = motionEvent.rawY
+            return gestureDetector.onTouchEvent(motionEvent)
+        }
+        when (motionEvent.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                // From the screen's top, because the view itself moves along
+                val distance = motionEvent.rawY - heldAtY
+                if (abs(distance) > touchSlop) isDragging = true
+                if (isDragging) drag.moveBy(distance)
+            }
+
+            MotionEvent.ACTION_UP -> {
+                letGo(motionEvent)
+                if (isDragging) drag.drop()
+                else {
+                    drag.putBack()
+                    onLongClick(view)
+                }
+            }
+
+            // Also a second finger, which would otherwise pull it elsewhere
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
+                letGo(motionEvent)
+                drag.putBack()
+            }
+        }
+        return true
+    }
+
+    private fun letGo(event: MotionEvent) {
+        held = null
+        // The rest of this touch is not a swipe or a tap
+        val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+        gestureDetector.onTouchEvent(cancel)
+        cancel.recycle()
     }
 
     private inner class GestureListener(private val view: View) : SimpleOnGestureListener() {
@@ -46,6 +90,13 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
         }
 
         override fun onLongPress(e: MotionEvent) {
+            held = startDrag(view)
+            held?.let {
+                isDragging = false
+                heldAtY = lastY
+                it.pickUp()
+                return
+            }
             longPressOn = true
             GlobalScope.launch {
                 delay(Constants.LONG_PRESS_DELAY_MS)
@@ -87,6 +138,9 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
     open fun onLongClick(view: View) {}
+
+    /** What a long press picks up, or null for a view that stays where it is. */
+    open fun startDrag(view: View): RowDrag? = null
     private fun onDoubleClick() {}
     open fun onClick(view: View) {}
 

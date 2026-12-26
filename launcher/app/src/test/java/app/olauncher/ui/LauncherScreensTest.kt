@@ -1097,6 +1097,99 @@ class LauncherScreensTest {
         save("settings-limits")
     }
 
+    /** Holds [view] until it's picked up, moves the finger by [rows] of its height and lets go. */
+    private fun holdAndDrag(view: View, rows: Float, end: Int = android.view.MotionEvent.ACTION_UP, whileHeld: () -> Unit = {}) {
+        val root = activity.window.decorView
+        val at = IntArray(2).also(view::getLocationInWindow)
+        val x = at[0] + view.width / 2f
+        val y = at[1] + view.height / 2f
+        val distance = view.height * rows
+        val start = android.os.SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float) = android.view.MotionEvent
+            .obtain(start, android.os.SystemClock.uptimeMillis(), action, x, y, 0).also { root.dispatchTouchEvent(it) }.recycle()
+        send(android.view.MotionEvent.ACTION_DOWN, y)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+        if (rows != 0f) for (i in 1..10) {
+            send(android.view.MotionEvent.ACTION_MOVE, y + distance * i / 10)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20))
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
+        whileHeld()
+        send(end, y + distance)
+        settle()
+    }
+
+    private fun homeApps() = find<ViewGroup>(R.id.homeAppsLayout).children.filter { it.visibility == View.VISIBLE }.map { (it as TextView).text.toString() }.toList()
+    private fun iconNames() = find<ViewGroup>(R.id.quickIconsLayout).children.map { it.contentDescription.toString() }.toList()
+    private fun destination() = activity.findNavController(R.id.nav_host_fragment).currentDestination?.id
+
+    @Test
+    fun `holding and dragging a home app moves it, and the others make room`() {
+        prefs.appName2 = "My own name"
+        val listening = AppFolder("f", "Listening", listOf(keyOf("Apple Music"), keyOf("Pocket Casts")))
+        prefs.folders = listOf(listening)
+        prefs.setHomeFolder(5, AppModel.Folder(listening.id, listening.name))
+        launch()
+        val before = homeApps()
+        val icons = iconNames()
+        val package2 = prefs.appPackage2
+        val folder = (1..prefs.homeAppsNum).first { AppFolder.isSlotKey(prefs.getAppPackage(it)) }
+        val folderKey = prefs.getAppPackage(folder)
+
+        holdAndDrag(find(R.id.homeApp2), 2f) { save("40-dragging-an-app") }
+        assertEquals(before.toMutableList().apply { add(3, removeAt(1)) }, homeApps())
+        assertEquals("My own name", prefs.appName4)
+        assertEquals(package2, prefs.appPackage4)
+        assertEquals("icons stay", icons, iconNames())
+        assertEquals("nothing opens", R.id.mainFragment, destination())
+        for (row in find<ViewGroup>(R.id.homeAppsLayout).children) {
+            assertEquals(0f, row.translationY)
+            assertEquals(1f, row.alpha)
+        }
+
+        holdAndDrag(find(R.id.homeApp4), -2f)
+        assertEquals("and back", before, homeApps())
+
+        holdAndDrag(textView(before[folder - 1]), -20f)
+        assertEquals("to the top, no further", folderKey, prefs.appPackage1)
+        assertEquals(before.toMutableList().apply { add(0, removeAt(folder - 1)) }, homeApps())
+        find<View>(R.id.homeApp1).performClick()
+        settle()
+        assertTrue("the folder still opens", dialogTexts().contains(before[folder - 1]))
+    }
+
+    @Test
+    fun `holding a home app without dragging still changes it`() {
+        launch()
+        val before = homeApps()
+        holdAndDrag(find(R.id.homeApp2), 0f) { assertEquals("not until it's let go", R.id.mainFragment, destination()) }
+        assertEquals(R.id.appListFragment, destination())
+        assertEquals(before, (1..prefs.homeAppsNum).map(prefs::getAppName))
+    }
+
+    @Test
+    fun `an interrupted drag changes nothing`() {
+        launch()
+        val before = homeApps()
+        holdAndDrag(find(R.id.homeApp1), 3f, end = android.view.MotionEvent.ACTION_CANCEL)
+        assertEquals(before, homeApps())
+        assertEquals(R.id.mainFragment, destination())
+        assertTrue(find<ViewGroup>(R.id.homeAppsLayout).children.all { it.translationY == 0f && it.alpha == 1f })
+    }
+
+    @Test
+    fun `quick icons are dragged the same way`() {
+        launch()
+        val before = iconNames()
+        val apps = homeApps()
+        val icons = find<ViewGroup>(R.id.quickIconsLayout)
+        holdAndDrag(icons.getChildAt(4), -3f) { save("41-dragging-an-icon") }
+        assertEquals(before.toMutableList().apply { add(1, removeAt(4)) }, iconNames())
+        assertEquals("apps stay", apps, homeApps())
+        holdAndDrag(icons.getChildAt(0), 0f)
+        assertTrue(dialogTexts().contains(activity.getString(R.string.change_icon)))
+    }
+
     /** What Android does when something about the phone changes, such as its font size or language. */
     private fun refreshResources() {
         val manager = ReflectionHelpers.callStaticMethod<Any>(Class.forName("android.app.ResourcesManager"), "getInstance")

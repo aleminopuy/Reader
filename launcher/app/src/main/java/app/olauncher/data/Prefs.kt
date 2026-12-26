@@ -292,6 +292,13 @@ class Prefs(context: Context) {
     fun setQuickIcon(slot: Int, quickIcon: QuickIcon) =
         prefs.edit { putString(QUICK_ICON_ + slot, quickIcon.encode()) }
 
+    /** Moves an icon to another place in the column. The ones in between each shift by one. */
+    fun moveQuickIcon(from: Int, to: Int) {
+        val icons = (1..quickIconsNum).map(::getQuickIcon).toMutableList()
+        icons.add(to - 1, icons.removeAt(from - 1))
+        icons.forEachIndexed { i, icon -> setQuickIcon(i + 1, icon) }
+    }
+
     /** Takes one icon out of the column and closes the gap. */
     fun removeQuickIcon(slot: Int) {
         val last = quickIconsNum
@@ -686,6 +693,20 @@ class Prefs(context: Context) {
             7 -> prefs.getString(APP_NAME_7, "").toString()
             8 -> prefs.getString(APP_NAME_8, "").toString()
             else -> ""
+        }
+    }
+
+    /** Moves what's in one home screen spot to another. The ones in between each shift by one. */
+    fun moveHomeApp(from: Int, to: Int) {
+        if (from == to) return
+        val all = prefs.all
+        prefs.edit {
+            for (location in minOf(from, to)..maxOf(from, to)) {
+                val source = if (location == to) from else if (from < to) location + 1 else location - 1
+                for (key in listOf("APP_NAME_", "APP_PACKAGE_", "APP_USER_", "APP_ACTIVITY_CLASS_NAME_", "SHORTCUT_ID_"))
+                    putString("$key$location", all["$key$source"] as? String ?: "")
+                putBoolean("IS_SHORTCUT_$location", all["IS_SHORTCUT_$source"] as? Boolean ?: false)
+            }
         }
     }
 

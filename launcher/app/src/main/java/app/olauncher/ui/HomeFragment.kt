@@ -83,6 +83,7 @@ import android.net.Uri
 import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
+import app.olauncher.listener.RowDrag
 import app.olauncher.listener.ViewSwipeTouchListener
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -250,6 +251,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         return true
     }
 
+    private fun dragHomeApp(view: View): RowDrag {
+        val rows = binding.homeAppsLayout.children.filter { it.isVisible }.toList()
+        return RowDrag(rows, view) { from, to ->
+            prefs.moveHomeApp(from + 1, to + 1)
+            populateHomeScreen(false)
+            rows[to]
+        }
+    }
+
     // A folder is renamed in the app list, where the change applies everywhere
     private fun canRenameSlot(location: Int): Boolean =
         prefs.getAppName(location).isNotEmpty() && !AppFolder.isSlotKey(prefs.getAppPackage(location))
@@ -298,14 +308,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     private fun initSwipeTouchListener() {
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
-        binding.homeApp1.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp1))
-        binding.homeApp2.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp2))
-        binding.homeApp3.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp3))
-        binding.homeApp4.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp4))
-        binding.homeApp5.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp5))
-        binding.homeApp6.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp6))
-        binding.homeApp7.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp7))
-        binding.homeApp8.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp8))
+        binding.homeApp1.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp1, drag = ::dragHomeApp))
+        binding.homeApp2.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp2, drag = ::dragHomeApp))
+        binding.homeApp3.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp3, drag = ::dragHomeApp))
+        binding.homeApp4.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp4, drag = ::dragHomeApp))
+        binding.homeApp5.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp5, drag = ::dragHomeApp))
+        binding.homeApp6.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp6, drag = ::dragHomeApp))
+        binding.homeApp7.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp7, drag = ::dragHomeApp))
+        binding.homeApp8.setOnTouchListener(getViewSwipeTouchListener(context, binding.homeApp8, drag = ::dragHomeApp))
     }
 
     private fun initClickListeners() {
@@ -739,6 +749,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                     view,
                     onTap = { openQuickIcon(slot) },
                     onLongPress = { showQuickIconMenu(slot) },
+                    drag = ::dragQuickIcon,
                 )
             )
             // For d-pad, keyboard and TalkBack; touch is consumed by the listener above
@@ -749,6 +760,12 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
         }
         keepAppNamesClearOfIcons(prefs.homeAlignment)
+    }
+
+    private fun dragQuickIcon(view: View) = RowDrag(binding.quickIconsLayout.children.toList(), view) { from, to ->
+        prefs.moveQuickIcon(from + 1, to + 1)
+        populateQuickIcons()
+        binding.quickIconsLayout.getChildAt(to)
     }
 
     private fun keepAppNamesClearOfIcons(horizontalGravity: Int) {
@@ -1022,6 +1039,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         view: View,
         onTap: (View) -> Unit = ::textOnClick,
         onLongPress: (View) -> Unit = { textOnLongClick(it) },
+        drag: (View) -> RowDrag?,
     ): View.OnTouchListener {
         return object : ViewSwipeTouchListener(context, view) {
             override fun onSwipeLeft() {
@@ -1049,6 +1067,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 // The long press fires after a delay, by which time the screen may be gone
                 if (_binding != null) onLongPress(view)
             }
+
+            override fun startDrag(view: View): RowDrag? = if (_binding != null) drag(view) else null
 
             override fun onClick(view: View) {
                 super.onClick(view)
