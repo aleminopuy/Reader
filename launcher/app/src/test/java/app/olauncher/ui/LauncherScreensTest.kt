@@ -1162,9 +1162,53 @@ class LauncherScreensTest {
     fun `holding a home app without dragging still changes it`() {
         launch()
         val before = homeApps()
-        holdAndDrag(find(R.id.homeApp2), 0f) { assertEquals("not until it's let go", R.id.mainFragment, destination()) }
+        ShadowDialog.reset()
+        holdAndDrag(find(R.id.homeApp2), 0f) { assertEquals("not until it's let go", null, ShadowDialog.getLatestDialog()) }
+        assertTrue(dialogTexts().contains(before[1]))
+        save("42-home-app-menu", dialogView)
+        textView(activity.getString(R.string.choose_app), dialogView).performClick()
+        settle()
         assertEquals(R.id.appListFragment, destination())
         assertEquals(before, (1..prefs.homeAppsNum).map(prefs::getAppName))
+    }
+
+    @Test
+    fun `removing a home app closes the gap`() {
+        fun remove(id: Int) {
+            holdAndDrag(find(id), 0f)
+            textView(activity.getString(R.string.remove), dialogView).performClick()
+            settle()
+        }
+        launch()
+        val before = homeApps()
+        val icons = iconNames()
+        val bottom = find<View>(R.id.homeApp6).bottom
+        remove(R.id.homeApp2)
+        assertEquals(before - before[1], homeApps())
+        assertEquals(5, prefs.homeAppsNum)
+        assertEquals(packageOf(before[2]), prefs.appPackage2)
+        assertEquals("icons stay", icons, iconNames())
+        assertEquals("the list moves down", bottom, find<View>(R.id.homeApp5).bottom)
+        assertEquals("nothing left behind", "", prefs.appName6 + prefs.appPackage6)
+        save("43-home-app-removed")
+
+        remove(R.id.homeApp5)
+        assertEquals("the last one too", before - before[1] - before[5], homeApps())
+        repeat(4) { remove(R.id.homeApp1) }
+        assertEquals(emptyList<String>(), homeApps())
+        assertEquals(0, prefs.homeAppsNum)
+    }
+
+    @Test
+    fun `removing an empty spot`() {
+        prefs.homeAppsNum = 7
+        launch()
+        val before = homeApps()
+        assertEquals("", before.last())
+        holdAndDrag(find(R.id.homeApp7), 0f)
+        textView(activity.getString(R.string.remove), dialogView).performClick()
+        settle()
+        assertEquals(before.dropLast(1), homeApps())
     }
 
     @Test

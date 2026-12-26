@@ -710,6 +710,17 @@ class Prefs(context: Context) {
         }
     }
 
+    /** Takes one app off the home screen and closes the gap. */
+    fun removeHomeApp(location: Int) {
+        val last = homeAppsNum
+        moveHomeApp(location, last)
+        prefs.edit {
+            for (key in listOf("APP_NAME_", "APP_PACKAGE_", "APP_USER_", "APP_ACTIVITY_CLASS_NAME_", "SHORTCUT_ID_", "IS_SHORTCUT_"))
+                remove("$key$last")
+        }
+        homeAppsNum = last - 1
+    }
+
     fun setHomeFolder(location: Int, folder: AppModel.Folder) = prefs.edit {
         putString("APP_NAME_$location", folder.appLabel)
         putString("APP_PACKAGE_$location", folder.appPackage)

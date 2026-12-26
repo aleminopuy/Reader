@@ -210,14 +210,14 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.homeApp1 -> showAppList(Constants.FLAG_SET_HOME_APP_1, canRenameSlot(1), true)
-            R.id.homeApp2 -> showAppList(Constants.FLAG_SET_HOME_APP_2, canRenameSlot(2), true)
-            R.id.homeApp3 -> showAppList(Constants.FLAG_SET_HOME_APP_3, canRenameSlot(3), true)
-            R.id.homeApp4 -> showAppList(Constants.FLAG_SET_HOME_APP_4, canRenameSlot(4), true)
-            R.id.homeApp5 -> showAppList(Constants.FLAG_SET_HOME_APP_5, canRenameSlot(5), true)
-            R.id.homeApp6 -> showAppList(Constants.FLAG_SET_HOME_APP_6, canRenameSlot(6), true)
-            R.id.homeApp7 -> showAppList(Constants.FLAG_SET_HOME_APP_7, canRenameSlot(7), true)
-            R.id.homeApp8 -> showAppList(Constants.FLAG_SET_HOME_APP_8, canRenameSlot(8), true)
+            R.id.homeApp1 -> showHomeAppMenu(1)
+            R.id.homeApp2 -> showHomeAppMenu(2)
+            R.id.homeApp3 -> showHomeAppMenu(3)
+            R.id.homeApp4 -> showHomeAppMenu(4)
+            R.id.homeApp5 -> showHomeAppMenu(5)
+            R.id.homeApp6 -> showHomeAppMenu(6)
+            R.id.homeApp7 -> showHomeAppMenu(7)
+            R.id.homeApp8 -> showHomeAppMenu(8)
             R.id.clock -> {
                 showAppList(Constants.FLAG_SET_CLOCK_APP)
                 prefs.clockAppPackage = ""
@@ -249,6 +249,27 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             }
         }
         return true
+    }
+
+    private fun showHomeAppMenu(location: Int) {
+        val slotKey = prefs.getAppPackage(location)
+        val name = prefs.folders.find { it.slotKey == slotKey }?.name ?: prefs.getAppName(location)
+        showDialog(
+            requireContext().createListDialog(
+                name.ifEmpty { getString(R.string.app) },
+                listOf(
+                    DialogRow(getString(R.string.choose_app)) {
+                        showAppList(Constants.FLAG_SET_HOME_APP_1 + location - 1, canRenameSlot(location), true)
+                        true
+                    },
+                    DialogRow(getString(R.string.remove)) {
+                        prefs.removeHomeApp(location)
+                        populateHomeScreen(true)
+                        true
+                    },
+                )
+            )
+        )
     }
 
     private fun dragHomeApp(view: View): RowDrag {
